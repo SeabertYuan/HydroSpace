@@ -1,7 +1,7 @@
 import Common
 import Foundation
 
-private struct ConfigFileWatcher: ~Copyable {
+private final class ConfigFileWatcher {
     private let source: DispatchSourceFileSystemObject
     private let fd: Int32
 
@@ -23,22 +23,28 @@ private struct ConfigFileWatcher: ~Copyable {
     }
 }
 
-@MainActor private var currentWatcher: ConfigFileWatcher? = nil
+@MainActor private var currentWatchers: [ConfigFileWatcher] = []
 @MainActor private var debounceTask: Task<Void, any Error>? = nil
 
 private let debounceDelay: Duration = .milliseconds(200)
 
 @MainActor func syncConfigFileWatcher() {
-    currentWatcher = nil
+    currentWatchers = []
     if !config.autoReloadConfig { return }
-    currentWatcher = ConfigFileWatcher(url: configUrl) {
-        debounceTask?.cancel()
-        debounceTask = Task.startUnstructured {
-            try await Task.sleep(for: debounceDelay)
-            if let token: RunSessionGuard = .isServerEnabled {
-                try await runLightSession(.configAutoReload, token) {
-                    _ = await reloadConfig_nonCancellable()
-                }
+    // HydroSpace: watch every merged config file (HydroSpace + AeroSpace)
+    for url in allConfigUrls {
+        guard let watcher = ConfigFileWatcher(url: url, onChange: onConfigFileChanged) else { continue }
+        currentWatchers.append(watcher)
+    }
+}
+
+@MainActor private func onConfigFileChanged() {
+    debounceTask?.cancel()
+    debounceTask = Task.startUnstructured {
+        try await Task.sleep(for: debounceDelay)
+        if let token: RunSessionGuard = .isServerEnabled {
+            try await runLightSession(.configAutoReload, token) {
+                _ = await reloadConfig_nonCancellable()
             }
         }
     }

@@ -38,7 +38,8 @@ include::util/conditional-options-header.adoc[]
 --all-keys:: Print all available keys recursively
 --json:: Print result in JSON format
 --keys:: Print keys of the complicated object (map or array)
---config-path:: Print absolute path to the loaded config
+--config-path:: Print absolute path to the loaded config.
+If HydroSpace and AeroSpace configs are merged, the path of the HydroSpace config (the one with priority) is printed
 
 // =========================================================== Examples
 include::util/conditional-examples-header.adoc[]

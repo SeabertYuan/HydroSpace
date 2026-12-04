@@ -5,8 +5,17 @@ import TOMLDecoder
 import OrderedCollections
 
 struct ReadConfigResult {
+    /// The highest priority config file. When HydroSpace and AeroSpace configs are merged, it's the HydroSpace config
     let configUrl: URL
+    /// All config files that contributed to the config. Highest priority first
+    var allConfigUrls: [URL]
     let parseConfigResult: ParseConfigResult
+
+    init(configUrl: URL, allConfigUrls: [URL]? = nil, parseConfigResult: ParseConfigResult) {
+        self.configUrl = configUrl
+        self.allConfigUrls = allConfigUrls ?? [configUrl]
+        self.parseConfigResult = parseConfigResult
+    }
 
     @MainActor static func fatal(configUrl: URL, message: String) -> Self {
         ReadConfigResult(
@@ -22,29 +31,29 @@ struct ReadConfigResult {
 
 @MainActor
 func readConfig(forceConfigUrl: URL?) -> ReadConfigResult {
-    let configUrl: URL
-    if let forceConfigUrl {
-        configUrl = forceConfigUrl
-    } else {
-        switch findCustomConfigUrl() {
-            case .file(let url): configUrl = url
-            case .noCustomConfigExists: configUrl = defaultConfigUrl
-            case .ambiguousConfigError(let candidates):
-                let msg = """
-                    Ambiguous config error. Several configs found:
-                    \(candidates.map(\.path).joined(separator: "\n"))
-                    """
-                return .fatal(configUrl: defaultConfigUrl, message: msg)
+    let configFile: ConfigFile = forceConfigUrl.map { .file($0) } ?? findCustomConfigUrl()
+    let urls: [URL] // Lowest priority first
+    switch configFile {
+        case .file(let url): urls = [url]
+        case .merged(let primary, let legacy): urls = [legacy, primary]
+        case .noCustomConfigExists: urls = [defaultConfigUrl]
+        case .ambiguousConfigError(let candidates):
+            let msg = """
+                Ambiguous config error. Several configs found:
+                \(candidates.map(\.path).joined(separator: "\n"))
+                """
+            return .fatal(configUrl: defaultConfigUrl, message: msg)
+    }
+    var layers: [ConfigLayer] = []
+    for url in urls {
+        do {
+            layers.append(ConfigLayer(path: url.path, toml: try String(contentsOf: url, encoding: .utf8)))
+        } catch {
+            let msg = "Can't read contents of \(url.path.singleQuoted) as a utf8 string: \(error.localizedDescription)"
+            return .fatal(configUrl: url, message: msg)
         }
     }
-    let configStr: String
-    do {
-        configStr = try String(contentsOf: configUrl, encoding: .utf8)
-    } catch {
-        let msg = "Can't read contents of \(configUrl.path.singleQuoted) as a utf8 string: \(error.localizedDescription)"
-        return .fatal(configUrl: configUrl, message: msg)
-    }
-    return ReadConfigResult(configUrl: configUrl, parseConfigResult: parseConfig(configStr))
+    return ReadConfigResult(configUrl: urls.last.orDie(), allConfigUrls: urls.reversed(), parseConfigResult: parseConfig(layers: layers))
 }
 
 struct ConfigParseDiagnostic: Error, Equatable {
@@ -239,23 +248,39 @@ struct ParseConfigResult {
     var allowReloadConfig: Bool { errors.allSatisfy { !$0.preventConfigReload } }
 }
 
+struct ConfigLayer {
+    /// Used only in error messages
+    let path: String?
+    let toml: String
+}
+
 @MainActor func parseConfig(_ rawToml: String) -> ParseConfigResult {
+    parseConfig(layers: [ConfigLayer(path: nil, toml: rawToml)])
+}
+
+/// `layers` are ordered from the lowest to the highest priority. See mergeConfigTables
+@MainActor func parseConfig(layers: [ConfigLayer]) -> ParseConfigResult {
     var errors = NonCopyable([ConfigParseDiagnostic]())
 
-    let rawTable: OrderedJson.JsonDict
-    do {
-        let dict: [String: Any] = try .init(try TOMLTable(source: rawToml))
-        let json = tomlAnyToOrderedJsonRecursive(any: dict, .emptyRoot, &errors.value)
-        switch json {
-            case .dict(let dict): rawTable = dict
-            default: // dead code
-                let msg = "Config parsing error: the top level type must be a TOML Table. But got: \((json ?? .null).tomlType)"
-                errors.value.append(.init(.emptyRoot, msg, preventConfigReload: true))
-                rawTable = [:]
+    var rawTable: OrderedJson.JsonDict = [:]
+    for layer in layers {
+        let layerTable: OrderedJson.JsonDict
+        do {
+            let dict: [String: Any] = try .init(try TOMLTable(source: layer.toml))
+            let json = tomlAnyToOrderedJsonRecursive(any: dict, .emptyRoot, &errors.value)
+            switch json {
+                case .dict(let dict): layerTable = dict
+                default: // dead code
+                    let msg = "Config parsing error: the top level type must be a TOML Table. But got: \((json ?? .null).tomlType)"
+                    errors.value.append(.init(.emptyRoot, msg, preventConfigReload: true))
+                    layerTable = [:]
+            }
+        } catch {
+            let prefix = layers.count > 1 ? layer.path.map { "\($0.singleQuoted): " } ?? "" : ""
+            errors.value.append(.init(.emptyRoot, prefix + error.description, preventConfigReload: true))
+            layerTable = [:]
         }
-    } catch {
-        errors.value.append(.init(.emptyRoot, error.description, preventConfigReload: true))
-        rawTable = [:]
+        rawTable = mergeConfigTables(rawTable, overriddenBy: layerTable)
     }
 
     let configVersion: ConfigVersion = rawTable[configVersionConfigRootKey]

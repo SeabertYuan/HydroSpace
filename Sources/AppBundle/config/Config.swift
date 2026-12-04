@@ -31,6 +31,8 @@ var defaultConfigUrl: URL {
 }()
 @MainActor var config: Config = defaultConfig // todo move to Ctx?
 @MainActor var configUrl: URL = defaultConfigUrl
+/// All config files that contributed to `config` (HydroSpace config merged over AeroSpace config). Highest priority first
+@MainActor var allConfigUrls: [URL] = [defaultConfigUrl]
 
 struct Config: Withable {
     var configVersion: ConfigVersion = ._1

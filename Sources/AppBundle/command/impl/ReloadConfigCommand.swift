@@ -39,10 +39,10 @@ struct ReloadConfigResult {
         let lines = errors + warnings
         switch true {
             case !errors.isEmpty:
-                let msg = failedToParseMsg(configUrl: result.configUrl, errorsCount: parseResult.errors.count, warningsCount: parseResult.warnings.count, lines: lines)
+                let msg = failedToParseMsg(configUrls: result.allConfigUrls, errorsCount: parseResult.errors.count, warningsCount: parseResult.warnings.count, lines: lines)
                 MessageModel.shared.message = Message(body: msg, containsWarnings: containsWarnings)
             case warningsAsErrors && !warnings.isEmpty:
-                let msg = parsedWithWarningsMsg(configUrl: result.configUrl, warningsCount: parseResult.warnings.count, lines: lines)
+                let msg = parsedWithWarningsMsg(configUrls: result.allConfigUrls, warningsCount: parseResult.warnings.count, lines: lines)
                 MessageModel.shared.message = Message(body: msg, containsWarnings: containsWarnings)
             default:
                 MessageModel.shared.message = nil
@@ -53,6 +53,7 @@ struct ReloadConfigResult {
         resetHotKeys()
         config = parseResult.config
         configUrl = result.configUrl
+        allConfigUrls = result.allConfigUrls
         await activateMode_nonCancellable(activeMode)
         syncStartAtLogin()
         syncFocusFollowsMouse(config)
@@ -71,14 +72,19 @@ struct ReloadConfigResult {
     )
 }
 
-private func failedToParseMsg(configUrl: URL, errorsCount: Int, warningsCount: Int, lines: [String]) -> String {
-    let path = configUrl.absoluteURL.path.singleQuoted
+private func failedToParseMsg(configUrls: [URL], errorsCount: Int, warningsCount: Int, lines: [String]) -> String {
+    let path = formatConfigPaths(configUrls)
     let header = "Failed to parse \(path). \(errorsCount) error(s). \(warningsCount) warning(s)"
     return "\(header)\n\n\(lines.joined(separator: "\n\n"))"
 }
 
-private func parsedWithWarningsMsg(configUrl: URL, warningsCount: Int, lines: [String]) -> String {
-    let path = configUrl.absoluteURL.path.singleQuoted
+private func parsedWithWarningsMsg(configUrls: [URL], warningsCount: Int, lines: [String]) -> String {
+    let path = formatConfigPaths(configUrls)
     let header = "Parsed \(path) with \(warningsCount) warning(s). Feel free to close this window."
     return "\(header)\n\n\(lines.joined(separator: "\n\n"))"
+}
+
+private func formatConfigPaths(_ configUrls: [URL]) -> String {
+    let paths = configUrls.map { $0.absoluteURL.path.singleQuoted }
+    return paths.count > 1 ? "\(paths.joined(separator: " merged over ")) (merged config)" : paths.joined()
 }

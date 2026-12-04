@@ -93,7 +93,7 @@ func openConfigButton(showShortcutGroup: Bool = false) -> some View {
     let button = Button("Open config in '\(editor.lastPathComponent)'") {
         let fallbackConfig: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: configDotfileName)
         switch findCustomConfigUrl() {
-            case .file(let url):
+            case .file(let url), .merged(primary: let url, legacy: _):
                 url.open(with: editor)
             case .noCustomConfigExists:
                 _ = try? FileManager.default.copyItem(atPath: defaultConfigUrl.path, toPath: fallbackConfig.path)

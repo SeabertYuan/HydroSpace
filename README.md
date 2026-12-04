@@ -8,7 +8,8 @@
 > Additions on top of AeroSpace (work in progress):
 > - i3/sway-style window borders and tree decorations (container layout, tab/stack title bars with window titles) — configurable
 > - `focus parent` / `focus child` (i3 `mod+a` behaviour) for navigating out of stacks/tabs
-> - i3-style scratchpad (`move scratchpad`, `scratchpad show`)
+> - i3-style scratchpad (`move-node-to-scratchpad`, `scratchpad-show`)
+> - Config is read from `~/.hydrospace.toml`; an existing `~/.aerospace.toml` is still recognized and merged underneath it (HydroSpace config wins)
 
 The original AeroSpace README follows.
 
