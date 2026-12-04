@@ -32,6 +32,9 @@ struct TitleDecoration: Equatable {
     let colorClass: DecorationColorClass
     /// The tab/row of the child that is currently shown in the accordion. Always true for title bars
     let isActive: Bool
+    /// The window that gets focused when the title is clicked (like in i3, clicking a container's tab focuses the
+    /// most recently focused window inside it)
+    var clickTarget: OpaqueWindowId? = nil
 }
 
 struct WorkspaceDecorations: Equatable {
@@ -118,6 +121,7 @@ private struct DecorationsModelBuilder {
                         label: windowLabel(window),
                         colorClass: colorClass,
                         isActive: true,
+                        clickTarget: window.windowId,
                     ))
                 }
             case .tilingContainer(let container):
@@ -143,6 +147,7 @@ private struct DecorationsModelBuilder {
                         label: label(child),
                         colorClass: colorClass(child),
                         isActive: child === active,
+                        clickTarget: (child.mostRecentWindowRecursive ?? child.anyLeafWindowRecursive)?.windowId,
                     ))
                 }
                 // Children fully overlap. Only the active one is visible

@@ -85,9 +85,29 @@ struct DecorationsTest {
         try await workspace.layoutWorkspace()
         assertEquals(try await w1.getAxRect(.nonCancellable), Rect(topLeftX: 2, topLeftY: 22, width: 956, height: fullHeight - 24))
         assertEquals(model(titles: [1: "Firefox"]).workspaces.singleOrNil()?.titles, [
-            TitleDecoration(kind: .titleBar, rect: Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 22), label: "Firefox", colorClass: .focused, isActive: true),
-            TitleDecoration(kind: .titleBar, rect: Rect(topLeftX: 960, topLeftY: 0, width: 960, height: 22), label: app, colorClass: .unfocused, isActive: true),
+            TitleDecoration(kind: .titleBar, rect: Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 22), label: "Firefox", colorClass: .focused, isActive: true, clickTarget: 1),
+            TitleDecoration(kind: .titleBar, rect: Rect(topLeftX: 960, topLeftY: 0, width: 960, height: 22), label: app, colorClass: .unfocused, isActive: true, clickTarget: 2),
         ])
+    }
+
+    @Test func testTabClickTargetIsTheMostRecentWindowOfTheContainer() async throws {
+        enableDecorations()
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.layout = .accordion
+        var w1: TestWindow!
+        var w3: TestWindow!
+        workspace.rootTilingContainer.apply {
+            w1 = TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1, index: INDEX_BIND_LAST).apply {
+                TestWindow.new(id: 2, parent: $0)
+                w3 = TestWindow.new(id: 3, parent: $0)
+            }
+        }
+        // Like in i3, clicking a container's tab focuses the window that was focused in it the last time
+        assertEquals(w3.focusWindow(), true)
+        assertEquals(w1.focusWindow(), true)
+        try await workspace.layoutWorkspace()
+        assertEquals(model().workspaces.singleOrNil()?.titles.map(\.clickTarget), [1, 3])
     }
 
     @Test func testSmartBorders() async throws {
@@ -130,8 +150,8 @@ struct DecorationsTest {
 
         var ws = model(titles: [1: "Firefox"]).workspaces.singleOrNil()
         assertEquals(ws?.titles, [
-            TitleDecoration(kind: .tab, rect: Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 22), label: "Firefox", colorClass: .focused, isActive: true),
-            TitleDecoration(kind: .tab, rect: Rect(topLeftX: 960, topLeftY: 0, width: 960, height: 22), label: "V[\(app) \(app)]", colorClass: .unfocused, isActive: false),
+            TitleDecoration(kind: .tab, rect: Rect(topLeftX: 0, topLeftY: 0, width: 960, height: 22), label: "Firefox", colorClass: .focused, isActive: true, clickTarget: 1),
+            TitleDecoration(kind: .tab, rect: Rect(topLeftX: 960, topLeftY: 0, width: 960, height: 22), label: "V[\(app) \(app)]", colorClass: .unfocused, isActive: false, clickTarget: vTiles.mostRecentWindowRecursive?.windowId),
         ])
         // Only the visible (active) child has the border. No indicator in tabbed containers
         assertEquals(ws?.borders, [

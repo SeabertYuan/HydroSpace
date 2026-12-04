@@ -10,6 +10,8 @@ import Common
 // - Floating windows don't have reserved space. Their border is drawn in a small per-window panel that is ordered
 //   right below the floating window.
 // - Panels and layers are pooled and diff-updated. Nothing is re-created on every refresh.
+// - Title bars and tabs are clickable. The overlay itself stays click-through (it would swallow desktop clicks),
+//   instead every title cell gets a tiny transparent click-target panel right above the overlay.
 
 @MainActor
 func refreshDecorations() {
@@ -43,6 +45,7 @@ final class DecorationsController {
     private var lastConfig: DecorationsConfig? = nil
     private var monitorPanels: [DecorationsOverlayPanel] = []
     private var floatingPanels: [OpaqueWindowId: FloatingBorderPanel] = [:]
+    private var clickPanels: [TitleClickPanel] = []
     private var pendingTitleRefresh: Set<OpaqueWindowId> = []
     private var titleRefreshTask: Task<(), Never>? = nil
 
@@ -114,6 +117,22 @@ final class DecorationsController {
             monitorPanels[index].render(workspace, d, font)
         }
         for panel in monitorPanels.dropFirst(model.workspaces.count) where panel.isVisible {
+            panel.orderOut(nil)
+        }
+        renderClickTargets(model)
+    }
+
+    private func renderClickTargets(_ model: DecorationsModel) {
+        var count = 0
+        for (index, ws) in model.workspaces.enumerated() {
+            for title in ws.titles {
+                guard let target = title.clickTarget else { continue }
+                if count == clickPanels.count { clickPanels.append(TitleClickPanel()) }
+                clickPanels[count].render(appKitFrame(title.rect), target: target, above: monitorPanels[index])
+                count += 1
+            }
+        }
+        for panel in clickPanels.dropFirst(count) where panel.isVisible {
             panel.orderOut(nil)
         }
     }
@@ -269,6 +288,63 @@ private final class DecorationTitleLayer: CALayer {
             width: max(0, frame.width - 2 * padding),
             height: lineHeight,
         )
+    }
+}
+
+/// Like in i3, clicking a title bar or a tab focuses the window (for containers, the most recent window inside)
+@MainActor
+private func onTitleClicked(_ windowId: OpaqueWindowId) {
+    guard let token: RunSessionGuard = .isServerEnabled else { return }
+    Task.startUnstructured { @MainActor in
+        guard let window = Window.get(byId: windowId) else { return }
+        try await runLightSession(.decorationClick, token) {
+            _ = setSelectedContainer(nil) // A click focuses the window, not the container selected by `focus parent`
+            _ = window.focusWindow()
+        }
+    }
+}
+
+/// Invisible click target on top of a single title cell. Lives at the overlay level, right above the overlay, so
+/// windows (including floating windows over the tab bar) still cover it
+private final class TitleClickPanel: NSPanel {
+    private var target: OpaqueWindowId? = nil
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        configureOverlayPanel(self)
+        // Explicitly false: fully transparent windows would otherwise let clicks through
+        ignoresMouseEvents = false
+        level = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+        contentView = TitleClickView { [weak self] in
+            if let target = self?.target { onTitleClicked(target) }
+        }
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    func render(_ frame: CGRect, target: OpaqueWindowId, above overlay: NSWindow) {
+        self.target = target
+        if self.frame != frame { setFrame(frame, display: false) }
+        order(.above, relativeTo: overlay.windowNumber)
+    }
+}
+
+private final class TitleClickView: NSView {
+    private let onClick: @MainActor () -> Void
+
+    init(onClick: @escaping @MainActor () -> Void) {
+        self.onClick = onClick
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { die("Not implemented") }
+
+    // The click must work even though HydroSpace is never the active app
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
+    override func mouseDown(with _: NSEvent) {}
+    override func mouseUp(with event: NSEvent) {
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick() }
     }
 }
 
