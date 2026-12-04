@@ -63,6 +63,8 @@ Possible values:
 * `tiles|accordion` - Change tiling layout but preserve orientation
 * `horizontal|vertical` - Change orientation but preserve layout
 * `tiling|floating` - Toggle between floating/tiling mode
+* `tabbed|stacking|splith|splitv` - i3 compatible aliases for `h_accordion|v_accordion|h_tiles|v_tiles` respectively.
+See xref:guide.adoc#decorations[decorations] to make accordions look like i3 tabbed/stacking containers
 +
 If several `<target-layout>` are supplied, then the first one that doesn't describe the currently active layout is applied.
 
@@ -77,6 +79,9 @@ include::./util/conditional-examples-header.adoc[]
 
 * Toggle between `tiles` and `accordion` layouts (order of args doesn't matter): +
 `aerospace layout tiles accordion`
+
+* i3-like toggle between tabbed and stacking layouts: +
+`aerospace layout tabbed stacking`
 
 * Switch to `tiles` layout. Toggle the layout orientation if already in `tiles` layout: +
 `aerospace layout tiles horizontal vertical`
