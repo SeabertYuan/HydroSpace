@@ -209,6 +209,32 @@ struct DecorationsTest {
         assertEquals(model().workspaces.singleOrNil()?.borders.map(\.colorClass), [.focused, .unfocused, .focusedInactive])
     }
 
+    @Test func testFocusParentSelectionGetsFocusedBorder() async throws {
+        enableDecorations()
+        let workspace = Workspace.get(byName: name)
+        var w2: TestWindow!
+        var vTiles: TilingContainer!
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            vTiles = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1, index: INDEX_BIND_LAST).apply {
+                w2 = TestWindow.new(id: 2, parent: $0)
+                TestWindow.new(id: 3, parent: $0)
+            }
+        }
+        assertEquals(w2.focusWindow(), true)
+        try await workspace.layoutWorkspace()
+        assertEquals(model().workspaces.singleOrNil()?.borders.map(\.colorClass), [.unfocused, .focused, .unfocused])
+
+        // The whole container selected by `focus parent` is drawn as focused (i3)
+        assertEquals(await runCmd("focus parent").exitCode, 0)
+        assertTrue(decorationsFocusedNode() === vTiles)
+        assertEquals(model().workspaces.singleOrNil()?.borders.map(\.colorClass), [.unfocused, .focused, .focused])
+
+        assertEquals(await runCmd("focus child").exitCode, 0)
+        assertTrue(decorationsFocusedNode() === w2)
+        assertEquals(model().workspaces.singleOrNil()?.borders.map(\.colorClass), [.unfocused, .focused, .unfocused])
+    }
+
     @Test func testFullscreenHidesTilingDecorations() async throws {
         enableDecorations()
         let workspace = Workspace.get(byName: name)

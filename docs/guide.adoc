@@ -470,7 +470,7 @@ is painted with the `indicator` color.
 Unlike in i3 (which shows the indicator only for single-child containers),
 the indicator is drawn for every window in a `tiles` container,
 because in AeroSpace a new window is always inserted right after the focused one.
-* *Color classes.* Like in i3: `focused` is the focused window (or everything inside a focused container);
+* *Color classes.* Like in i3: `focused` is the focused window (or everything inside the container selected by `focus parent`);
 `focused-inactive` is the most recently focused child of its container that doesn't have focus right now
 (e.g. the visible tab of an unfocused tabbed container, or the focused window on another monitor);
 `focused-tab-title` (optional) is the tab of a container that contains the focused window;

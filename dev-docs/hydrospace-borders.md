@@ -37,8 +37,11 @@ layoutRecursive (reserve space)  ->  buildDecorationsModel (pure)  ->  Decoratio
      for a non-leaf whose descendant is focused; else `unfocused`.
    - Labels: window → AX title (fallback: app name); container → i3 tree representation `H[a V[b c]]`
      (`H`/`V` tiles, `T`/`S` h/v accordion) or the MRU window title if `show-container-layout-in-titles = false`.
-   - **Focus is resolved by exactly one function: `decorationsFocusedNode()`** (`// HYDROSPACE-MERGE`). The model
-     already supports a focused container (everything inside is drawn `focused`), see `testFocusedContainer`.
+   - **Focus is resolved by exactly one function: `decorationsFocusedNode()`**, which returns `focusedNode` from the
+     focus-parent feature (the container selected by `focus parent`, else the focused window). Everything inside a
+     selected container is drawn `focused`, like in i3 (`testFocusedContainer`,
+     `testFocusParentSelectionGetsFocusedBorder`). `focus parent|child` are commands, so the light refresh session
+     re-renders decorations right away.
 5. **Rendering** — `ui/DecorationsController.swift`:
    - one transparent, click-through, non-activating `NSPanel` per monitor (pooled by index), level `normal - 1`, i.e.
      *below every normal window*. Decorations are CALayers (border strips, title cells with `CATextLayer`), pooled and

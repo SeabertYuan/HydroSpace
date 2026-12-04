@@ -52,8 +52,8 @@ struct DecorationsModel: Equatable {
 
 /// The single source of truth for "what is focused" for decorations.
 /// When a container is focused, i3 draws all the windows (and tabs) inside it with the `focused` color
-// HYDROSPACE-MERGE: use focused container from focus-parent feature
-@MainActor func decorationsFocusedNode() -> TreeNode? { globalFocus.windowOrNil }
+/// (the container selected by `focus parent`, see `focusedNode` in focus.swift)
+@MainActor func decorationsFocusedNode() -> TreeNode? { focusedNode }
 
 @MainActor
 func buildDecorationsModel(
