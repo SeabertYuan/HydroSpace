@@ -35,6 +35,7 @@ extension TreeNode {
                 for (window, windowRect) in zip(windows, rects) {
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
+                    window.lastKnownFloatingRect = windowRect // HydroSpace: floating window borders
                     window.layoutFloatingWindow(context, windowRect)
                 }
             case .window(let window):
@@ -44,9 +45,11 @@ extension TreeNode {
                         lastAppliedLayoutPhysicalRect = nil
                         window.layoutFullscreen(context)
                     } else {
-                        lastAppliedLayoutPhysicalRect = physicalRect
+                        // HydroSpace: reserve space for i3-style borders and title bars
+                        let frame = physicalRect.inset(by: window.decorationInsets(context.decorations))
+                        lastAppliedLayoutPhysicalRect = frame
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrame(frame.topLeftCorner, frame.size)
                     }
                 }
             case .tilingContainer(let container):
@@ -68,11 +71,13 @@ extension TreeNode {
 private struct LayoutContext {
     let workspace: Workspace
     let resolvedGaps: ResolvedGaps
+    let decorations: DecorationsConfig
 
     @MainActor
     init(_ workspace: Workspace) {
         self.workspace = workspace
         self.resolvedGaps = ResolvedGaps(gaps: config.gaps, monitor: workspace.workspaceMonitorInfo)
+        self.decorations = config.decorations
     }
 }
 
@@ -153,6 +158,14 @@ extension TilingContainer {
     @MainActor
     fileprivate func layoutAccordion(_ point: Point, width: CGFloat, height: CGFloat, virtual: Rect, _ context: LayoutContext) async throws {
         let inhabitedChildren = inhabitedChildren
+
+        if context.decorations.drawsAccordionBars { // HydroSpace: i3 tabbed/stacking. Children fully overlap below the bar
+            let barHeight = min(height, context.decorations.accordionBarHeight(orientation, childCount: inhabitedChildren.count))
+            for child in inhabitedChildren {
+                try await child.layoutRecursive(point.addingYOffset(barHeight), width: width, height: height - barHeight, virtual: virtual, context)
+            }
+            return
+        }
 
         guard let mruIndex: Int = mostRecentInhabitedChild?.ownIndex(in: .inhabitedOnly) else { return }
         for (index, child) in inhabitedChildren.enumerated() {
