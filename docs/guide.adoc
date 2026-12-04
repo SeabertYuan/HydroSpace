@@ -315,6 +315,11 @@ You can nest containers as deeply as you want to.
 You can navigate in the tree in 4 possible cardinal directions (left, down, up, right).
 You use xref:commands.adoc#focus[focus command] to do that.
 
+Like in i3, `focus parent` selects the parent container of the focused window, so that subsequent commands (`move`, `focus <direction>`, `layout`, `move-node-to-workspace`, etc.) act on the whole container.
+`focus child` walks back down.
+See xref:commands.adoc#focus[focus command] for details.
+These commands don't have default bindings. i3 users may want to bind `alt-a = 'focus parent'` (or `ctrl-a`, at the cost of stealing `ctrl-a` from terminals).
+
 The tree structure can be changed with three commands:
 
 . xref:commands.adoc#move[move]
