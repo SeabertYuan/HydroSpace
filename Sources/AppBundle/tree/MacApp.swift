@@ -468,8 +468,11 @@ private final class AxWindow {
             (movedObs, [kAXMovedNotification]),
             (resizedObs, [kAXResizedNotification]),
         ]
-        let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
+        var subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
         if subscriptions.isEmpty { return nil }
+        // HydroSpace: window titles for decorations. Best effort, the window is managed even if the subscription fails
+        let titleHandlers: HandlerToNotifKeyMapping = unsafe [(titleChangedObs, [kAXTitleChangedNotification])]
+        subscriptions += try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, titleHandlers)
         let (subrole, closeButton, fullscreenButton, minimizeButton) = ax.getMultiple(
             Ax.subroleAttr,
             Ax.closeButtonAttr,
