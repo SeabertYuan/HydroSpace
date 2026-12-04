@@ -1,0 +1,79 @@
+= aerospace-scratchpad-show(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-scratchpad-show
+// tag::purpose[]
+:manpurpose: Show, hide or cycle windows of the scratchpad
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace scratchpad-show [-h|--help]
+aerospace scratchpad-show [-h|--help] --window-id <window-id>
+aerospace scratchpad-show [-h|--help] --app-bundle-id <app-bundle-id>
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+The command is an equivalent of i3's `scratchpad show`.
+See xref:guide.adoc#scratchpad[the guide] for more details about the scratchpad.
+
+Without flags, the first applicable rule wins:
+
+. If the focused window is a scratchpad window, it's hidden back to the scratchpad.
+. If a scratchpad window is shown on the focused workspace but it isn't focused, it gets focused.
+. If a scratchpad window is shown on another visible workspace (another monitor), it's moved to the focused workspace and focused.
+. Otherwise, the next window of the scratchpad is shown as a floating window on the focused workspace and focused.
+Windows are shown in the order they were hidden (the window that was hidden the longest time ago is shown first),
+so invoking the command repeatedly cycles through the scratchpad windows.
+If the scratchpad is empty, the command fails.
+
+The first time a window is shown after it was moved to the scratchpad,
+it's resized according to the `scratchpad` config section (50% of the monitor width and 75% of the monitor height by default)
+and centered on the monitor.
+After that, the window keeps the size and the position (relative to the monitor) that it had when it was hidden.
+
+A shown scratchpad window stays a "scratchpad window" (`scratchpad-show` hides it back) until it's made tiling
+(e.g. with `layout tiling` or `layout floating tiling`, i3's `floating toggle`).
+
+When `--window-id` or `--app-bundle-id` is specified (similar to i3 criteria: `[app_id="..."] scratchpad show`),
+the command toggles only the matching scratchpad windows:
+a matching window that is shown on the focused workspace is hidden,
+any other matching window is shown on the focused workspace (moved from another workspace, if necessary) and focused.
+The command fails if none of the scratchpad windows (hidden or shown) match.
+Unlike in other commands, `--window-id` doesn't change the focused window the command operates on.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+Toggle only the scratchpad window with the specified id.
+Incompatible with `--app-bundle-id`
+
+--app-bundle-id <app-bundle-id>::
+Toggle only the scratchpad windows of the application with the specified https://developer.apple.com/documentation/appstoreconnectapi/bundle_ids[Bundle ID].
+Incompatible with `--window-id`
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* i3-like binding (i3: `bindsym $mod+minus scratchpad show`): +
+`alt-minus = 'scratchpad-show'`
+
+* "Dropdown" terminal toggle (i3: `bindsym $mod+grave [app_id="ghostty"] scratchpad show`): +
+`alt-backtick = 'scratchpad-show --app-bundle-id com.mitchellh.ghostty'`
+
+* List scratchpad windows: +
+`aerospace list-windows --scratchpad`
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

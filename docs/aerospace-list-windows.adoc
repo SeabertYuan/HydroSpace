@@ -15,6 +15,8 @@ aerospace list-windows [-h|--help] (--workspace <workspace>...|--monitor <monito
                        [--count] [--json]
 aerospace list-windows [-h|--help] --all [--format <output-format>] [--count] [--json]
 aerospace list-windows [-h|--help] --focused [--format <output-format>] [--count] [--json]
+aerospace list-windows [-h|--help] --scratchpad [--pid <pid>] [--app-bundle-id <app-bundle-id>]
+                       [--format <output-format>] [--count] [--json]
 
 // end::synopsis[]
 
@@ -35,6 +37,13 @@ include::util/all-monitors-option.adoc[]
 Print the focused window.
 Please note that it is possible for no window to be in focus.
 In that case, error is reported.
+
+--scratchpad::
+Print xref:guide.adoc#scratchpad[scratchpad] windows: both hidden in the scratchpad and shown from the scratchpad.
+Hidden scratchpad windows don't belong to any workspace and monitor, so `--all`, `--workspace` and `--monitor` don't print them,
+and workspace and monitor variables (e.g. `%{workspace}`) are `NULL-WORKSPACE` and `NULL-MONITOR` for them.
+`%{window-layout}` is `scratchpad` for hidden scratchpad windows.
+Can be combined with `--pid` and `--app-bundle-id`.
 
 --workspace <workspace>...::
 Filter results to only print windows that belong to either of specified workspaces.

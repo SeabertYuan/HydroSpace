@@ -111,6 +111,7 @@ final class MacWindow: Window {
                      .workspace, // Workspace is invalid parent for windows
                      .monitor, // Monitor is invalid parent for windows
                      .workspacesContainer, // WorkspacesContainer is invalid parent for windows
+                     .scratchpadWindowsContainer, // Windows hidden in the scratchpad don't belong to any workspace
                      .macosMinimizedWindowsContainer: // Don't switch back on minimized windows destruction
                     break
             }
@@ -136,8 +137,8 @@ final class MacWindow: Window {
 
     // todo it's part of the window layout and should be moved to layoutRecursive.swift
     @MainActor
-    func hideInCorner(_ corner: OptimalHideCorner) async throws {
-        guard let nodeMonitorInfo else { return }
+    func hideInCorner(_ corner: OptimalHideCorner, on monitor: MonitorInfo? = nil) async throws {
+        guard let nodeMonitorInfo = monitor ?? nodeMonitorInfo else { return }
         // Don't accidentally override prevUnhiddenEmulationPosition in case of subsequent `hideInCorner` calls
         if !isHiddenInCorner {
             guard let windowRect = try await getAxRect(.cancellable) else { return }
@@ -173,14 +174,15 @@ final class MacWindow: Window {
     @MainActor
     func unhideFromCorner() {
         guard let prevUnhiddenProportionalPositionInsideWorkspaceRect else { return }
-        guard let nodeWorkspace else { return } // hiding only makes sense for workspace windows
+        // hiding only makes sense for workspace windows and scratchpad windows (they are hidden on the main monitor)
+        guard let monitor = nodeWorkspace?.workspaceMonitorInfo ?? (isHiddenInScratchpad ? mainMonitorInfo : nil) else { return }
         guard let parent else { return }
 
         switch getChildParentRelation(child: self, parent: parent) {
             // Just a small optimization to avoid unnecessary AX calls for non floating windows
             // Tiling windows should be unhidden with layoutRecursive anyway
-            case .floatingWindow:
-                let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
+            case .floatingWindow, .scratchpadWindow:
+                let workspaceRect = monitor.rect
                 var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
                 var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
                 // todo we probably should replace lastFloatingSize with proper floating window sizing
@@ -196,6 +198,13 @@ final class MacWindow: Window {
         }
 
         self.prevUnhiddenProportionalPositionInsideWorkspaceRect = nil
+    }
+
+    /// The window will stay where it's (re)placed instead of returning to the position it had before it was hidden.
+    /// Used by scratchpad-show
+    @MainActor
+    func forgetPositionBeforeHidingInCorner() {
+        prevUnhiddenProportionalPositionInsideWorkspaceRect = nil
     }
 
     override var isHiddenInCorner: Bool {
@@ -269,7 +278,7 @@ func runOnWindowDetected(ifConventional window: Window) async {
                     .run(.defaultEnv.withWindowId(window.windowId), .emptyStdin)
             }
             _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
-        case .macosPopupWindowsContainer, nil:
+        case .macosPopupWindowsContainer, .scratchpadWindowsContainer, nil:
             break
     }
 }

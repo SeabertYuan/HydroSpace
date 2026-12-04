@@ -80,6 +80,12 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# The size of a window that is shown with 'scratchpad-show' for the first time after it was moved
+# to the scratchpad. In percent of the monitor size. 0 means "keep the window's own size"
+# See: https://nikitabobko.github.io/AeroSpace/guide#scratchpad
+scratchpad.window-width-percent = 50
+scratchpad.window-height-percent = 75
+
 # HydroSpace: i3/sway-style window decorations: borders, title bars, and tab/stack bars for accordions.
 # Disabled by default. See: https://nikitabobko.github.io/AeroSpace/guide#decorations
 [decorations]

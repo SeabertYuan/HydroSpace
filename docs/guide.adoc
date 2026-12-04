@@ -504,6 +504,65 @@ Limitations:
 for them). Windows that refuse to be resized to the requested size (e.g. because of their minimal size) may cover
 their own or neighbor decorations.
 
+[#scratchpad]
+=== Scratchpad
+
+The scratchpad is a hidden place for windows that you want to have at hand, but not on any workspace
+(a terminal, a music player, a notes app, etc.).
+It's modeled after https://i3wm.org/docs/userguide.html#_scratchpad[i3's scratchpad].
+
+* xref:commands.adoc#move-node-to-scratchpad[move-node-to-scratchpad] (i3: `move scratchpad`) hides the focused window in the scratchpad.
+* xref:commands.adoc#scratchpad-show[scratchpad-show] (i3: `scratchpad show`) shows the next scratchpad window on the focused workspace
+as a floating window and focuses it.
+If the focused window is a scratchpad window, `scratchpad-show` hides it back.
+Invoking `scratchpad-show` repeatedly cycles through the scratchpad windows.
+`scratchpad-show --app-bundle-id <app-bundle-id>` toggles only the windows of the specified app.
+* xref:commands.adoc#list-windows[list-windows --scratchpad] lists scratchpad windows (both hidden and shown).
+
+[source,toml]
+----
+[mode.main.binding]
+    alt-shift-minus = 'move-node-to-scratchpad'
+    alt-minus = 'scratchpad-show'
+    # "Dropdown" terminal
+    alt-backtick = 'scratchpad-show --app-bundle-id com.mitchellh.ghostty'
+
+# Send new windows of the app straight to the scratchpad
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-scratchpad'
+----
+
+Windows hidden in the scratchpad don't belong to any workspace or monitor.
+They are hidden the same way as windows of invisible workspaces (in the corner of the main monitor, see <<emulation-of-virtual-workspaces>>).
+They aren't printed by `list-windows --all` and `list-workspaces --all` doesn't know about the scratchpad,
+so it's not affected by `workspace next/prev`, `summon-workspace` or workspace-to-monitor assignment.
+Other commands can't target hidden scratchpad windows with `--window-id` (e.g. `focus --window-id`).
+Use `scratchpad-show --window-id <window-id>` to show the window first.
+If a hidden scratchpad window gets focused by other means (e.g. with cmd-tab), it stays hidden.
+
+Scratchpad windows are floating windows.
+With <<decorations,decorations>> enabled, shown scratchpad windows get a floating window border,
+hidden scratchpad windows don't get any decorations.
+A shown scratchpad window stays a scratchpad window (`scratchpad-show` hides it again)
+until it's made tiling (`layout tiling` or `layout floating tiling`, i3's `floating toggle`).
+A window that is made floating with `layout floating` isn't a scratchpad window.
+
+The first time a window is shown after it was moved to the scratchpad, it's resized and centered on the monitor.
+The size is configured in percent of the monitor size (`0` means "keep the window's own size"):
+
+[source,toml]
+----
+scratchpad.window-width-percent = 50  # Default
+scratchpad.window-height-percent = 75 # Default
+----
+
+After that, a scratchpad window keeps the size and the position it had when it was hidden.
+
+Scratchpad windows survive `reload-config`.
+Scratchpad windows are lost on AeroSpace restart (they are restored as regular windows),
+and when AeroSpace quits, all windows (including hidden scratchpad windows) are moved back to the screen.
+
 [#emulation-of-virtual-workspaces]
 == Emulation of virtual workspaces
 

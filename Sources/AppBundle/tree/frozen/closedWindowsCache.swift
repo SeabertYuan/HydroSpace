@@ -39,13 +39,16 @@ struct FrozenWorkspace: Sendable {
 
 @MainActor func cacheClosedWindowIfNeeded() {
     let allWs = Workspace.all
-    let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
+    let allWindowIds = (allWs.flatMap { collectAllWindowIdsRecursive($0) } + collectAllWindowIdsRecursive(scratchpadWindowsContainer)).toSet()
     if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
         return // already cached
     }
     closedWindowsCache = FrozenWorld(
         monitors: Monitor.all.map(FrozenMonitor.init),
         windowIds: allWindowIds,
+        scratchpadWindows: allScratchpadWindows.compactMap { window in
+            window.scratchpadState.map { FrozenScratchpadWindow(id: window.windowId, state: $0, isHidden: window.isHiddenInScratchpad) }
+        },
     )
 }
 
@@ -80,6 +83,13 @@ struct FrozenWorkspace: Sendable {
         _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
             .singleOrNil()?
             .setVisibleWorkspace(Workspace.get(byName: monitor.visibleWorkspace))
+    }
+    for frozenWindow in closedWindowsCache.scratchpadWindows {
+        guard let window = MacWindow.get(byId: frozenWindow.id) else { continue }
+        window.scratchpadState = frozenWindow.state
+        if frozenWindow.isHidden {
+            window.bind(to: scratchpadWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+        }
     }
     return true
 }

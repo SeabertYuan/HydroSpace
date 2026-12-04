@@ -24,7 +24,8 @@ struct FrozenContainer: Sendable {
                      .macosMinimizedWindowsContainer,
                      .macosHiddenAppsWindowsContainer,
                      .macosFullscreenWindowsContainer,
-                     .macosPopupWindowsContainer:
+                     .macosPopupWindowsContainer,
+                     .scratchpadWindowsContainer:
                     illegalChildParentRelation(child: $0, parent: container)
             }
         }

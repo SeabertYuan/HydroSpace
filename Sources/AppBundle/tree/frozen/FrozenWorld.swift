@@ -3,6 +3,13 @@ import Common
 struct FrozenWorld {
     let monitors: [FrozenMonitor]
     let windowIds: Set<OpaqueWindowId>
+    var scratchpadWindows: [FrozenScratchpadWindow] = []
+}
+
+struct FrozenScratchpadWindow: Sendable {
+    let id: OpaqueWindowId
+    let state: ScratchpadState
+    let isHidden: Bool
 }
 
 func collectAllWindowIdsRecursive(_ node: TreeNode) -> [OpaqueWindowId] {

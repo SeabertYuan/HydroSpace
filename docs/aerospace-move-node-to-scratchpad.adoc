@@ -1,0 +1,64 @@
+= aerospace-move-node-to-scratchpad(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-move-node-to-scratchpad
+// tag::purpose[]
+:manpurpose: Move the focused window to the hidden scratchpad
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace move-node-to-scratchpad [-h|--help] [--window-id <window-id>]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+The command is an equivalent of i3's `move scratchpad`.
+
+The scratchpad is a hidden place for windows that you want to have at hand, but not on any workspace
+(e.g. a terminal, a music player, a notes app).
+Windows in the scratchpad are not visible and don't belong to any workspace.
+Use xref:commands.adoc#scratchpad-show[scratchpad-show] to bring them back as floating windows.
+See xref:guide.adoc#scratchpad[the guide] for more details.
+
+The focus moves to the next window of the workspace, as if the window was moved to another workspace.
+
+If the window is a shown scratchpad window, the command hides it back to the scratchpad
+(the same as `scratchpad-show` does when the scratchpad window is focused).
+
+macOS native fullscreen windows, minimized windows and windows of hidden apps can't be moved to the scratchpad.
+Unlike in i3, containers can't be moved to the scratchpad:
+the command fails if a container is selected with `focus parent`.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* i3-like binding (i3: `bindsym $mod+Shift+minus move scratchpad`): +
+`alt-shift-minus = 'move-node-to-scratchpad'`
+
+* Send every new window of an app to the scratchpad (e.g. a "dropdown" terminal):
++
+[source,toml]
+----
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-scratchpad'
+----
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

@@ -296,7 +296,7 @@ extension TreeNode {
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
                  .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer,
                  .monitor, .workspacesContainer,
-                 .floatingWindowsContainer:
+                 .floatingWindowsContainer, .scratchpadWindowsContainer:
                 die("Impossible")
         }
     }

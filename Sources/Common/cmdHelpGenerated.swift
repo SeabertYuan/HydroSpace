@@ -92,6 +92,8 @@ let list_windows_help_generated = """
                         [--count] [--json]
        OR: list-windows [-h|--help] --all [--format <output-format>] [--count] [--json]
        OR: list-windows [-h|--help] --focused [--format <output-format>] [--count] [--json]
+       OR: list-windows [-h|--help] --scratchpad [--pid <pid>] [--app-bundle-id <app-bundle-id>]
+                        [--format <output-format>] [--count] [--json]
     """
 let list_workspaces_help_generated = """
     USAGE: list-workspaces [-h|--help] --monitor <monitor>... [--visible [no]] [--empty [no]] [--format <output-format>] [--count] [--json]
@@ -117,6 +119,9 @@ let move_node_to_monitor_help_generated = """
                                 [--wrap-around] (left|down|up|right|next|prev)
        OR: move-node-to-monitor [-h|--help] [--window-id <window-id>] [--focus-follows-window]
                                 [--fail-if-noop] [--] <monitor-pattern>...
+    """
+let move_node_to_scratchpad_help_generated = """
+    USAGE: move-node-to-scratchpad [-h|--help] [--window-id <window-id>]
     """
 let move_node_to_workspace_help_generated = """
     USAGE: move-node-to-workspace [-h|--help] [--focus-follows-window] [--wrap-around]
@@ -144,6 +149,11 @@ let resize_help_generated = """
 let run_callback_help_generated = """
     USAGE: run-callback [-h|--help] [--for-every-window|--window-id <window-id>] on-window-detected
        OR: run-callback [-h|--help] (on-focus-changed|on-focused-monitor-changed)
+    """
+let scratchpad_show_help_generated = """
+    USAGE: scratchpad-show [-h|--help]
+       OR: scratchpad-show [-h|--help] --window-id <window-id>
+       OR: scratchpad-show [-h|--help] --app-bundle-id <app-bundle-id>
     """
 let split_help_generated = """
     USAGE: split [-h|--help] [--window-id <window-id>] (horizontal|vertical|opposite)

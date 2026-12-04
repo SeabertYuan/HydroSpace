@@ -1,0 +1,79 @@
+# HydroSpace: i3-like scratchpad
+
+User-facing docs: `docs/guide.adoc#scratchpad`, `docs/aerospace-move-node-to-scratchpad.adoc`,
+`docs/aerospace-scratchpad-show.adoc`, `docs/aerospace-list-windows.adoc` (`--scratchpad`).
+
+## Model
+
+- `scratchpadWindowsContainer` (`Sources/AppBundle/tree/scratchpad.swift`) is a global singleton
+  `ScratchpadWindowsContainer: TreeNode` with `parent: NilTreeNode.instance`, the same pattern as
+  `macosMinimizedWindowsContainer`. It isn't a `Workspace`, so it's naturally excluded from
+  `Workspace.all`, `list-workspaces`, `workspace next/prev`, `summon-workspace`, monitor assignment,
+  workspace garbage collection and `Workspace.get(byName:)`. No magic workspace name is reserved.
+- New cases: `TreeNodeCases.scratchpadWindowsContainer`, `NonLeafTreeNodeCases`, `WindowParentCases`
+  and `ChildParentRelation.scratchpadWindow`. All exhaustive switches were updated (mostly "impossible"/"nothing to do").
+- Children order = order of `scratchpad-show`: hidden windows are appended to the end, the first one is shown first
+  (FIFO, like i3's `__i3_scratch` workspace). Hide + show therefore cycles through windows.
+- `Window.scratchpadState: ScratchpadState?` (`nil` = not a scratchpad window):
+  - `.fresh` - moved to the scratchpad and never shown (i3 `SCRATCHPAD_FRESH`). The next show resizes the window to
+    `config.scratchpad.window-{width,height}-percent` of the monitor visible rect (0 = keep the window size) and centers it.
+  - `.changed` - was shown at least once (i3 `SCRATCHPAD_CHANGED`). Keeps size and (proportional) position.
+- A window is
+  - *hidden* scratchpad window: `parent is ScratchpadWindowsContainer`
+  - *shown* scratchpad window: `scratchpadState != nil && parent is FloatingWindowsContainer`
+- `Window.isFloating` is `true` for hidden scratchpad windows (i3: scratchpad windows are floating).
+- `layout tiling` (and `layout floating tiling`) clears `scratchpadState` (i3: `floating toggle` removes the window
+  from the scratchpad). `layout floating` clears it as well, so a stale state can never re-appear.
+  Minimize/native fullscreen/hidden app round trips keep the state (the window returns to the floating container).
+
+## Hiding
+
+`layoutWorkspaces()` in `layout/refresh.swift` hides every scratchpad window with `MacWindow.hideInCorner` in the corner
+of the main monitor (`hideInCorner(_:on:)` got an optional monitor argument, because the container has no monitor).
+`unhideFromCorner` falls back to the main monitor for scratchpad windows. When the server is disabled (`enable off`),
+scratchpad windows are unhidden like all other windows. `showScratchpadWindow` calls `forgetPositionBeforeHidingInCorner()`
+for fresh windows, so that the next layout doesn't move them back to the pre-hide position.
+
+## Commands
+
+- `move-node-to-scratchpad [--window-id]` - `moveWindowToScratchpad()`. Remembers `lastFloatingSize`, resets
+  `isFullscreen`, sets `.fresh` unless the window was already a scratchpad window. No-op for hidden windows.
+  macOS fullscreen/minimized/hidden-app windows are rejected.
+- `scratchpad-show` - i3 `scratchpad_show` algorithm:
+  1. focused window is a shown scratchpad window -> hide it
+  2. a shown scratchpad window on the focused workspace -> focus it
+  3. a shown scratchpad window on another *visible* workspace (another monitor) -> move it here, focus
+  4. show the first hidden scratchpad window, focus; fail if the scratchpad is empty
+  A shown scratchpad window on an *invisible* workspace stays there (rules 1-3 don't see it), same as i3.
+- `scratchpad-show --window-id <id>` / `--app-bundle-id <id>` - i3 `[criteria] scratchpad show`: for each matching scratchpad
+  window (hidden or shown): if shown on the focused workspace -> hide, otherwise show on the focused workspace (moving it from
+  another workspace if needed) and focus. `--window-id` is a criterion here and doesn't change the command's focus target.
+- `list-windows --scratchpad` - hidden + shown scratchpad windows; combinable with `--pid`, `--app-bundle-id`, formatting flags.
+  `--all`/`--monitor`/`--workspace` never include hidden windows. `%{window-layout}` = `scratchpad` for hidden windows,
+  workspace/monitor vars are `NULL-WORKSPACE`/`NULL-MONITOR`.
+- `resolveTargetOrReportError` reports a dedicated error when `--window-id`/`AEROSPACE_WINDOW_ID` points to a hidden
+  scratchpad window (it has no workspace, so no command can operate on it).
+- `on-window-detected` allows `run = 'move-node-to-scratchpad'` (no restriction needed).
+- `focus parent` (feature/focus-parent): `move-node-to-scratchpad` fails when a container is selected (i3 can move
+  containers to the scratchpad; not supported here). `focus parent` on a shown scratchpad window fails like on any
+  floating window.
+- Decorations (feature/borders): `buildDecorationsModel` only visits visible workspaces, so hidden scratchpad windows get
+  no decorations; shown ones are in the floating container and get the floating border (no title bar).
+
+## Lifecycle
+
+- Config reload: the container is a global and isn't touched by `reload-config`.
+- Window closed / app terminated: `MacWindow.garbageCollect` unbinds the window; destruction of a hidden window doesn't
+  change focus (same as minimized windows).
+- Lock screen (`closedWindowsCache`): `FrozenWorld.scratchpadWindows` stores id/state/hidden; restoration re-binds hidden
+  windows into the scratchpad and restores `scratchpadState` of shown ones.
+- AeroSpace quit: `AppServerTerminationHandler` already restores all `MacWindow.allWindowsMap` windows (incl. hidden ones).
+- AeroSpace restart: scratchpad membership isn't persisted to disk; windows come back as regular windows.
+- In unit tests `Window.get(byId:)` also looks into the scratchpad container.
+
+## Known limitations
+
+- Native focus of a hidden scratchpad window (cmd-tab, Dock click) doesn't show it (focus can't move to a window without a
+  workspace, same as for minimized windows).
+- No criteria other than `--window-id`/`--app-bundle-id` (no title regex).
+- State isn't persisted across AeroSpace restarts.

@@ -457,6 +457,7 @@ extension TreeNode {
             case .monitor: .monitor
             case .workspacesContainer: .workspacesContainer
             case .macosPopupWindowsContainer: .macosPopupWindowsContainer
+            case .scratchpadWindowsContainer(let container): .scratchpad(container.children.map(\.layoutDescription))
             case .tilingContainer(let container):
                 switch container.layout {
                     case .tiles:
@@ -484,6 +485,7 @@ enum LayoutDescription: Equatable {
     case macosMinimized
     case macosHiddeAppWindow
     case macosFullscreen
+    case scratchpad([LayoutDescription])
 
     // todo think about it
     case workspacesContainer
