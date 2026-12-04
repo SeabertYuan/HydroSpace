@@ -42,6 +42,9 @@ extension Window {
     func toLiveFocusOrReportError(_ io: CmdIo) -> LiveFocus? {
         if let result = toLiveFocusOrNil() {
             return result
+        } else if isHiddenInScratchpad {
+            io.err("Window \(windowId) is hidden in the scratchpad. Use 'scratchpad-show --window-id \(windowId)' first")
+            return nil
         } else {
             io.err("Window \(windowId) doesn't belong to any monitor. And thus can't even define a focused workspace")
             return nil

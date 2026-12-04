@@ -60,7 +60,7 @@ extension TreeNode {
                  .macosFullscreenWindowsContainer,
                  .macosHiddenAppsWindowsContainer,
                  .floatingWindowsContainer: parent?.nodeMonitorInfo
-            case .macosMinimizedWindowsContainer, .macosPopupWindowsContainer: nil
+            case .macosMinimizedWindowsContainer, .macosPopupWindowsContainer, .scratchpadWindowsContainer: nil
         }
     }
 
@@ -113,7 +113,8 @@ extension TreeNode {
                      .macosHiddenAppsWindowsContainer,
                      .monitor,
                      .workspacesContainer,
-                     .macosPopupWindowsContainer:
+                     .macosPopupWindowsContainer,
+                     .scratchpadWindowsContainer:
                     return nil
                 case .tilingContainer(let parent):
                     if (layout == nil || parent.layout == layout) && parent.orientation == direction.orientation {

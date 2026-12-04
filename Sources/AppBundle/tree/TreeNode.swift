@@ -60,6 +60,7 @@ open class TreeNode: Equatable, AeroAny {
             case .macosNativeMinimizedWindow: dieT("Weight doesn't make sense for minimized windows")
             case .macosPopupWindow: dieT("Weight doesn't make sense for popup windows")
             case .macosNativeHiddenAppWindow: dieT("Weight doesn't make sense for windows of hidden apps")
+            case .scratchpadWindow: dieT("Weight doesn't make sense for scratchpad windows")
             case .shimContainerRelation: dieT("Weight doesn't make sense for stub containers")
         }
     }
@@ -84,7 +85,7 @@ open class TreeNode: Equatable, AeroAny {
                     self.adaptiveWeight = CGFloat(newParentInhabitedChildren.sumOfDouble { $0.getWeight(newParent.orientation) }).div(newParentInhabitedChildren.count) ?? 1
                 case .floatingWindow, .macosNativeFullscreenWindow,
                      .rootTilingContainer, .macosNativeMinimizedWindow,
-                     .shimContainerRelation, .macosPopupWindow, .macosNativeHiddenAppWindow:
+                     .shimContainerRelation, .macosPopupWindow, .macosNativeHiddenAppWindow, .scratchpadWindow:
                     self.adaptiveWeight = WEIGHT_DOESNT_MATTER
             }
         } else {

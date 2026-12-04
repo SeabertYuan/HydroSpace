@@ -28,7 +28,7 @@ struct SplitCommand: Command {
                 return .succ
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
                 return .fail(io.err("Can't split macos fullscreen, minimized windows and windows of hidden apps. This behavior may change in the future"))
-            case .macosPopupWindowsContainer:
+            case .macosPopupWindowsContainer, .scratchpadWindowsContainer:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }

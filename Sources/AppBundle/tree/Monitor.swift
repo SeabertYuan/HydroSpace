@@ -60,6 +60,7 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
                      .macosHiddenAppsWindowsContainer,
                      .macosMinimizedWindowsContainer,
                      .macosPopupWindowsContainer,
+                     .scratchpadWindowsContainer,
                      .monitor,
                      .tilingContainer,
                      .window,

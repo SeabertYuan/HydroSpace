@@ -31,7 +31,7 @@ struct MoveCommand: Command {
                 return .fail(io.err("moving floating windows isn't yet supported")) // todo
             case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
                 return .fail(io.err(moveOutMacosUnconventionalWindow))
-            case .macosPopupWindowsContainer:
+            case .macosPopupWindowsContainer, .scratchpadWindowsContainer:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }
@@ -144,7 +144,8 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
                  .workspacesContainer,
                  .macosFullscreenWindowsContainer,
                  .macosHiddenAppsWindowsContainer,
-                 .macosPopupWindowsContainer: true
+                 .macosPopupWindowsContainer,
+                 .scratchpadWindowsContainer: true
         }
     }) as? TilingContainer
     guard let proposedSibling else { return .fail(io.err(bugPrompt())) } // Impossible

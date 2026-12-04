@@ -13,6 +13,7 @@ public struct ListWindowsCmdArgs: CmdArgs {
 
             // Filtering flags
             "--focused": trueBoolFlag(\.filteringFlags.focused),
+            "--scratchpad": trueBoolFlag(\.filteringFlags.scratchpad),
             "--monitor": ArgParser(\.filteringFlags.monitors, parseMonitorIds),
             "--workspace": ArgParser(\.filteringFlags.workspaces, parseWorkspaces),
             "--pid": singleValueSubArgParser(\.filteringFlags.pidFilter, "<pid>") { Int32($0).toResult("Can't convert to Int32") },
@@ -27,6 +28,9 @@ public struct ListWindowsCmdArgs: CmdArgs {
         conflictingFlags: [
             ["--all", "--focused", "--workspace"],
             ["--all", "--focused", "--monitor"],
+            ["--all", "--focused", "--scratchpad"],
+            ["--scratchpad", "--workspace"],
+            ["--scratchpad", "--monitor"],
             ["--count", "--format"],
             ["--count", "--json"],
         ],
@@ -42,6 +46,7 @@ public struct ListWindowsCmdArgs: CmdArgs {
     public struct FilteringFlags: Withable, Equatable, Sendable {
         public var monitors: [MonitorId] = []
         public var focused: Bool = false
+        public var scratchpad: Bool = false
         public var workspaces: [WorkspaceFilter] = []
         public var pidFilter: Int32?
         public var appIdFilter: String?
@@ -63,8 +68,9 @@ extension ListWindowsCmdArgs {
 func parseListWindowsCmdArgs(_ args: StrArrSlice) -> ParsedCmd<ListWindowsCmdArgs> {
     let args = args.map { $0 == "--app-id" ? "--app-bundle-id" : $0 }.slice // Compatibility
     return parseSpecificCmdArgs(ListWindowsCmdArgs(commonState: .init(args)), args)
-        .filter("Mandatory option is not specified (--focused|--all|--monitor|--workspace)") { raw in
-            raw.filteringFlags.focused || raw.allAlias || !raw.filteringFlags.monitors.isEmpty || !raw.filteringFlags.workspaces.isEmpty
+        .filter("Mandatory option is not specified (--focused|--all|--monitor|--workspace|--scratchpad)") { raw in
+            raw.filteringFlags.focused || raw.allAlias || !raw.filteringFlags.monitors.isEmpty || !raw.filteringFlags.workspaces.isEmpty ||
+                raw.filteringFlags.scratchpad
         }
         .filter("--all conflicts with \"filtering\" flags. Please use '--monitor all' instead of '--all' alias") { raw in
             raw.allAlias.implies(raw.filteringFlags == ListWindowsCmdArgs.FilteringFlags())

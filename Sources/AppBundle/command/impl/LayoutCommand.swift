@@ -36,6 +36,8 @@ struct LayoutCommand: Command {
                         let msg = "Can't change layout for macOS minimized, fullscreen windows or windows or hidden apps. " +
                             "This behavior is subject to change"
                         return .fail(io.err(msg))
+                    case .scratchpadWindowsContainer:
+                        return .fail(io.err("Can't change layout of windows hidden in the scratchpad. Use 'scratchpad-show' first"))
                     case nil, .macosPopupWindowsContainer:
                         return .fail(io.err(bugPrompt()))
                 }
@@ -81,6 +83,7 @@ struct LayoutCommand: Command {
                     case .floatingWindowsContainer(let container):
                         window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
                         guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
+                        window.scratchpadState = nil // i3: 'floating toggle' removes the window from the scratchpad
                         do {
                             try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
                         } catch {
@@ -94,6 +97,7 @@ struct LayoutCommand: Command {
                     return .fail(io.err("Containers can't be floating. Use 'focus child' to select a window"))
                 }
                 let workspace = target.workspace
+                window.scratchpadState = nil // A tiling window can't be a scratchpad window. Clean up just in case
                 window.bindAsFloatingWindow(to: workspace)
                 if let size = window.lastFloatingSize { window.setAxFrame(nil, size) }
                 return .succ

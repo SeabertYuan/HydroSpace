@@ -160,6 +160,7 @@ private func layoutWorkspaces() async throws {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
             try await workspace.layoutWorkspace() // Unhide tiling windows from corner
         }
+        scratchpadWindowsContainer.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
         return
     }
     let monitors = globalUnsortedMonitorInfos
@@ -199,6 +200,12 @@ private func layoutWorkspaces() async throws {
         for window in workspace.allLeafWindowsRecursive {
             try await (window as! MacWindow).hideInCorner(corner) // todo as!
         }
+    }
+    // Scratchpad windows don't belong to any monitor. Hide them in the corner of the main monitor
+    let mainMonitor = mainMonitorInfo
+    let scratchpadCorner = monitorToOptimalHideCorner[mainMonitor.rect.topLeftCorner] ?? .bottomRightCorner
+    for window in scratchpadWindowsContainer.allLeafWindowsRecursive {
+        try await (window as! MacWindow).hideInCorner(scratchpadCorner, on: mainMonitor) // todo as!
     }
 }
 
