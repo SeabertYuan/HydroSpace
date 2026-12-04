@@ -80,6 +80,28 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# HydroSpace: i3/sway-style window decorations: borders, title bars, and tab/stack bars for accordions.
+# Disabled by default. See: https://nikitabobko.github.io/AeroSpace/guide#decorations
+[decorations]
+    enabled = false
+    border-width = 2                       # i3 'default_border pixel 2'. 0 means no borders
+    title-bar = 'none'                     # 'none' or 'normal' (i3 'default_border normal': title bar on every tiled window)
+    title-bar-height = 22
+    font-size = 12
+    font = ''                              # Font name, e.g. 'Menlo'. Empty means the system font
+    tabbed-stacked-bars = true             # Draw h_accordion as i3 'tabbed' and v_accordion as i3 'stacking'
+    show-container-layout-in-titles = true # Label nested containers in tabs like i3, e.g. 'V[Firefox Terminal]'
+    smart-borders = false                  # i3 'smart_borders on': no decorations if the window is the only tiling window
+    floating-borders = true                # Draw borders around floating windows
+
+# i3 'client.<class> border background text indicator child_border'. Omitted keys fall back to the i3 defaults.
+# Like in i3, omitted 'child-border' falls back to 'background'. Colors: '#rrggbb' or '#rrggbbaa'
+[decorations.colors]
+    focused =          { border = '#4c7899', background = '#285577', text = '#ffffff', indicator = '#2e9ef4', child-border = '#285577' }
+    focused-inactive = { border = '#333333', background = '#5f676a', text = '#ffffff', indicator = '#484e50', child-border = '#5f676a' }
+    unfocused =        { border = '#333333', background = '#222222', text = '#888888', indicator = '#292d2e', child-border = '#222222' }
+    urgent =           { border = '#2f343a', background = '#900000', text = '#ffffff', indicator = '#900000', child-border = '#900000' }
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented

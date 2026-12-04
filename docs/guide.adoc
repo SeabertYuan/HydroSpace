@@ -430,6 +430,80 @@ The floating window parent container is determined as the smallest tiling contai
 
 This technique eliminates the need for an additional binding for focusing floating windows.
 
+[#decorations]
+=== Decorations (borders, title bars, tabs)
+
+HydroSpace can draw https://i3wm.org/docs/userguide.html#_changing_colors[i3/sway-style] decorations that make the
+<<tree,tree>> structure visible.
+Decorations are disabled by default, the stock AeroSpace layout is unchanged unless you enable them:
+
+[source,toml]
+----
+[decorations]
+    enabled = true
+    border-width = 2                       # i3 'default_border pixel 2'. 0 means no borders
+    title-bar = 'none'                     # 'none' or 'normal' (i3 'default_border normal')
+    title-bar-height = 22
+    font-size = 12
+    font = ''                              # Font name, e.g. 'Menlo'. Empty means the system font
+    tabbed-stacked-bars = true             # h_accordion = i3 tabbed, v_accordion = i3 stacking
+    show-container-layout-in-titles = true # Container tabs are labeled like 'V[Firefox Terminal]'
+    smart-borders = false                  # i3 'smart_borders on'
+    floating-borders = true
+
+[decorations.colors] # i3 'client.<class> border background text indicator child_border'
+    focused =           { border = '#4c7899', background = '#285577', text = '#ffffff', indicator = '#2e9ef4', child-border = '#285577' }
+    focused-inactive =  { border = '#333333', background = '#5f676a', text = '#ffffff', indicator = '#484e50', child-border = '#5f676a' }
+    unfocused =         { border = '#333333', background = '#222222', text = '#888888', indicator = '#292d2e', child-border = '#222222' }
+    urgent =            { border = '#2f343a', background = '#900000', text = '#ffffff', indicator = '#900000', child-border = '#900000' }
+    # focused-tab-title = { border = '#2e9ef4', background = '#285577', text = '#ffffff' } # Optional, i3 'client.focused_tab_title'
+----
+
+All keys are optional. Omitted colors fall back to the i3 defaults of the corresponding class.
+Like in i3, an omitted `child-border` falls back to `background`.
+Colors are `'#rrggbb'` or `'#rrggbbaa'`.
+
+* *Borders.* Every tiling window gets a `border-width` border (`child-border` color).
+The layout reserves the space for the borders, so windows never overlap with decorations.
+The border edge where the next window will be placed (right for horizontal, bottom for vertical containers)
+is painted with the `indicator` color.
+Unlike in i3 (which shows the indicator only for single-child containers),
+the indicator is drawn for every window in a `tiles` container,
+because in AeroSpace a new window is always inserted right after the focused one.
+* *Color classes.* Like in i3: `focused` is the focused window (or everything inside a focused container);
+`focused-inactive` is the most recently focused child of its container that doesn't have focus right now
+(e.g. the visible tab of an unfocused tabbed container, or the focused window on another monitor);
+`focused-tab-title` (optional) is the tab of a container that contains the focused window;
+`unfocused` is everything else.
+`urgent` is accepted for i3 compatibility, but is currently unused (macOS has no window urgency hints).
+* *Title bars.* `title-bar = 'normal'` adds an i3 title bar with the window title above every tiling window.
+* *Tabbed and stacking.* With `tabbed-stacked-bars = true`, an `h_accordion` container is drawn as an i3 tabbed
+container (one tab bar with a tab per child) and a `v_accordion` container as an i3 stacking container (a title row
+per child). The active tab is the child that is shown.
+Children fully overlap below the bar (`accordion-padding` is not used).
+Tabs of nested containers are labeled with the i3 tree representation:
+`H[...]`/`V[...]` for `h_tiles`/`v_tiles`, `T[...]`/`S[...]` for `h_accordion`/`v_accordion`.
+Set `show-container-layout-in-titles = false` to label them with the title of their most recent window instead.
+xref:commands.adoc#layout[layout command] accepts i3 names `tabbed`, `stacking`, `splith`, `splitv`
+(aliases for `h_accordion`, `v_accordion`, `h_tiles`, `v_tiles`).
+* *Floating windows* get a border (no title bar, macOS windows already have one).
+* Decorations are hidden for fullscreen windows and for invisible workspaces.
+
+[source,toml]
+----
+# i3-like bindings
+alt-w = 'layout tabbed'
+alt-s = 'layout stacking'
+alt-e = 'layout tiles horizontal vertical' # i3 'layout toggle split'
+----
+
+Limitations:
+
+* Decorations are drawn by HydroSpace in click-through overlays. Clicking a tab doesn't focus it.
+* Tiling decorations are drawn *below* all normal windows (they are visible only because the layout reserves space
+for them). Windows that refuse to be resized to the requested size (e.g. because of their minimal size) may cover
+their own or neighbor decorations.
+
 [#emulation-of-virtual-workspaces]
 == Emulation of virtual workspaces
 
