@@ -77,7 +77,7 @@ For compatibility, it also reads AeroSpace configs from:
 If a HydroSpace config and an AeroSpace config both exist, they are *merged*, and the HydroSpace config takes priority:
 
 * TOML tables are merged key by key, recursively.
-For example, keeping all your bindings in `~/.aerospace.toml` and adding `ctrl-a = 'focus parent'` under `[mode.main.binding]` in `~/.hydrospace.toml` gives you all of them.
+For example, keeping all your bindings in `~/.aerospace.toml` and adding `alt-a = 'focus parent'` under `[mode.main.binding]` in `~/.hydrospace.toml` gives you all of them.
 A binding defined in both files uses the HydroSpace one.
 * Any other value (strings, numbers, booleans, and arrays such as `[[on-window-detected]]` or `after-startup-command`) is replaced as a whole by the HydroSpace value.
 Arrays are not concatenated.
