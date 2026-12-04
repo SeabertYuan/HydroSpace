@@ -1,3 +1,19 @@
+# HydroSpace
+
+> [!WARNING]
+> **HydroSpace is an unofficial fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace)** aiming for closer parity with i3/sway.
+> It is not affiliated with, endorsed by, or supported by the upstream AeroSpace project.
+> Please do **not** report HydroSpace bugs to upstream AeroSpace.
+>
+> Additions on top of AeroSpace (work in progress):
+> - i3/sway-style window borders and tree decorations (container layout, tab/stack title bars with window titles) — configurable
+> - `focus parent` / `focus child` (i3 `mod+a` behaviour) for navigating out of stacks/tabs
+> - i3-style scratchpad (`move scratchpad`, `scratchpad show`)
+
+The original AeroSpace README follows.
+
+---
+
 # AeroSpace Beta [![Build](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/nikitabobko/AeroSpace/actions/workflows/build.yml)
 
 <img src="./resources/Assets.xcassets/AppIcon.appiconset/icon.png" width="40%" align="right">
