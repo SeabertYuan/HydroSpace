@@ -24,8 +24,31 @@ struct MoveNodeToWorkspaceCommand: Command {
             case .direct(let name):
                 targetWorkspace = Workspace.get(byName: name.raw)
         }
+        if let container = target.selectedContainerOrNil { // i3-like `focus parent`: move the whole container
+            return moveContainerToWorkspace(container, targetWorkspace, io, focusFollowsWindow: args.focusFollowsWindow, failIfNoop: args.failIfNoop)
+        }
         return moveWindowToWorkspace(window, targetWorkspace, io, focusFollowsWindow: args.focusFollowsWindow, failIfNoop: args.failIfNoop)
     }
+}
+
+/// Move the container selected by `focus parent` (see ``focusedNode``) to another workspace.
+/// With `focusFollowsWindow`, the container stays selected on the target workspace
+@MainActor
+func moveContainerToWorkspace(_ container: TilingContainer, _ targetWorkspace: Workspace, _ io: CmdIo, focusFollowsWindow: Bool, failIfNoop: Bool, index: Int = INDEX_BIND_LAST) -> BinaryExitCode {
+    if container.nodeWorkspace == targetWorkspace {
+        return switch failIfNoop {
+            case true: .fail
+            case false:
+                .succ(io.err("The container already belongs to workspace '\(targetWorkspace.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
+        }
+    }
+    container.bind(to: targetWorkspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    guard focusFollowsWindow else {
+        _ = setSelectedContainer(nil)
+        return .succ
+    }
+    guard let window = container.mostRecentWindowRecursive else { return .fail(io.err(bugPrompt())) }
+    return .from(bool: window.focusWindow() && setSelectedContainer(container))
 }
 
 @MainActor

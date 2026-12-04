@@ -17,8 +17,13 @@ struct LayoutCommand: Command {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
         let node: ConventionalWindowParentCases
-        switch args.root ? nil : target.windowOrNil {
-            case let window?:
+        switch args.root ? nil : target.focusedNodeOrNil {
+            case let container as TilingContainer:
+                // i3-like `focus parent` selection. Just like in i3, change the layout of the container that contains
+                // the selected container (similar to how the layout of a window is the layout of its parent)
+                guard let (parent, _) = container.nearestAliveTilingParent() else { return .fail(io.err(bugPrompt())) }
+                node = .tilingContainer(parent)
+            case let window as Window:
                 switch window.windowParentCases {
                     case .floatingWindowsContainer(let it):
                         node = .floatingWindowsContainer(it)
@@ -34,6 +39,8 @@ struct LayoutCommand: Command {
                     case nil, .macosPopupWindowsContainer:
                         return .fail(io.err(bugPrompt()))
                 }
+            case _?:
+                return .fail(io.err(bugPrompt()))
             case nil:
                 node = .tilingContainer(target.workspace.rootTilingContainer)
         }
@@ -83,6 +90,9 @@ struct LayoutCommand: Command {
                 }
             case .floating:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
+                if target.selectedContainerOrNil != nil && !args.root {
+                    return .fail(io.err("Containers can't be floating. Use 'focus child' to select a window"))
+                }
                 let workspace = target.workspace
                 window.bindAsFloatingWindow(to: workspace)
                 if let size = window.lastFloatingSize { window.setAxFrame(nil, size) }
