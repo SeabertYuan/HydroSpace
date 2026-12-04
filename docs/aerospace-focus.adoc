@@ -2,7 +2,7 @@
 include::util/man-attributes.adoc[]
 :manname: aerospace-focus
 // tag::purpose[]
-:manpurpose: Set focus to a window.
+:manpurpose: Set focus to a window or select the parent container.
 // end::purpose[]
 
 // =========================================================== Synopsis
@@ -18,6 +18,7 @@ aerospace focus [-h|--help] [--ignore-floating] [--wrap-around]
                 (dfs-next|dfs-prev)
 aerospace focus [-h|--help] --window-id <window-id>
 aerospace focus [-h|--help] --dfs-index <dfs-index>
+aerospace focus [-h|--help] (parent|child)
 
 // end::synopsis[]
 
@@ -33,8 +34,38 @@ The floating window parent container is determined as the smallest tiling contai
 The technique eliminates the need for an additional binding for floating windows.
 This behavior can be disabled with `--ignore-floating` flag.
 
-`focus child|parent` isn't supported because the necessity of this operation is under the question.
-https://github.com/nikitabobko/AeroSpace/issues/5
+`focus parent` and `focus child` work like in i3 (HydroSpace extension).
+`focus parent` selects the container that contains the focused node.
+Run it repeatedly to walk up the tree.
+Like in i3, you can't go above the workspace level: the topmost selectable containers are the children of the workspace root container.
+`focus child` walks back down towards the focused window.
+
+macOS can't focus containers, so the native focus stays on the most recently focused window inside the selected container (like in i3).
+While a container is selected, the following commands act on the whole container instead of the window:
+
+* `focus (left|down|up|right)` navigates from the container to its siblings (it doesn't cycle inside the container)
+* `focus (dfs-next|dfs-prev)` jumps over the container
+* `move`, `swap`, `join-with`, `split`, `resize`
+* `move-node-to-workspace`, `move-node-to-monitor` (with `--focus-follows-window`, the container stays selected)
+* `layout` changes the layout of the container that contains the selected container (exactly like i3, and similar to how the layout of a window is the layout of its parent).
+`layout floating` isn't supported for containers
+
+`close`, `fullscreen`, `macos-native-fullscreen` and `macos-native-minimize` still act on the focused window.
+`list-windows --focused` still returns the focused window.
+
+The selection resets back to the window as soon as the focus changes by any other means: focusing another window, mouse click, switching workspaces, a new window appearing, the window closing, or the container being removed by normalization.
+
+There is no default binding (i3's default is `mod+a`).
+Bind it yourself, for example:
+
+[source,toml]
+----
+[mode.main.binding]
+alt-a = 'focus parent'
+alt-shift-a = 'focus child'
+----
+
+TIP: `ctrl-a = 'focus parent'` also works, but keep in mind that the binding steals `ctrl-a` from all apps (e.g. terminals, tmux, readline "go to the beginning of the line").
 
 // =========================================================== Options
 include::util/conditional-options-header.adoc[]
@@ -83,6 +114,14 @@ Set focus to the nearest window in the given direction.
 (dfs-next|dfs-prev)::
 Set focus to the window before or after the current window in the depth-first order (top-to-bottom and left-to-right) of windows in the current workspace tree.
 In this mode, `--boundaries` must be `workspace` (the default) and `--boundaries-action` can be set to one of `(stop|fail|wrap-around-the-workspace)`.
+
+parent::
+Select the parent container of the focused window or of the selected container (i3-like).
+Exits with non-zero code if the focused node is already a top-level node of the workspace, or if the focused window is not tiling.
+
+child::
+Select the child (one level down towards the focused window) of the selected container.
+Exits with non-zero code if no container is selected.
 
 // end::body[]
 

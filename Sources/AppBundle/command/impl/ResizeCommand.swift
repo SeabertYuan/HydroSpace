@@ -8,7 +8,7 @@ struct ResizeCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
-        let candidates = target.windowOrNil?.parentsWithSelf
+        let candidates = target.focusedNodeOrNil?.parentsWithSelf // i3-like `focus parent`: resize the selected container
             .filter { ($0.parent as? TilingContainer)?.layout == .tiles }
             .filter {
                 guard let parent = $0.parent as? TilingContainer else { return false }

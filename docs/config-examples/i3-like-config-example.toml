@@ -48,9 +48,11 @@ on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
     # See: https://nikitabobko.github.io/AeroSpace/guide#floating-windows
     #alt-space = 'focus toggle_tiling_floating'
 
-    # `focus parent`/`focus child` are not yet supported, and it's not clear whether they
-    # should be supported at all https://github.com/nikitabobko/AeroSpace/issues/5
-    # alt-a = 'focus parent'
+    # Select the parent container. Subsequent move/layout/focus/etc. commands act on the whole container
+    # You may prefer e.g. 'ctrl-a', but it steals ctrl-a from terminals/tmux
+    alt-a = 'focus parent'
+    # i3 doesn't bind 'focus child' by default
+    # alt-shift-a = 'focus child'
 
     alt-1 = 'workspace 1'
     alt-2 = 'workspace 2'

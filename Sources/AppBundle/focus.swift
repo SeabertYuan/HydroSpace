@@ -16,6 +16,13 @@ extension LiveFocus {
 struct LiveFocus: AeroAny, Equatable {
     let windowOrNil: Window?
     var workspace: Workspace
+    /// i3-like `focus parent` selection (HydroSpace). See ``focusedNode``.
+    /// Only the global focus (``globalFocus``) can have it.
+    /// If non-nil, it's guaranteed to be an alive non-root TilingContainer that contains ``windowOrNil``
+    var selectedContainerOrNil: TilingContainer? = nil
+
+    /// The node that commands should act on: the selected container (if any) or the window
+    var focusedNodeOrNil: TreeNode? { selectedContainerOrNil ?? windowOrNil }
 
     @MainActor fileprivate var frozen: FrozenFocus {
         return FrozenFocus(
@@ -58,7 +65,54 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
 /// Commands must be cautious about accessing this property directly. There are legitimate cases.
 /// But, in general, commands must firstly check --window-id, --workspace, AEROSPACE_WINDOW_ID env and
 /// AEROSPACE_WORKSPACE env before accessing the global focus.
-@MainActor var globalFocus: LiveFocus { _focus.live }
+@MainActor var globalFocus: LiveFocus {
+    var focus = _focus.live
+    if let selection = _selectedContainer, let container = selection.container,
+       focus.windowOrNil?.windowId == selection.windowId, isValidContainerSelection(container, focus)
+    {
+        focus.selectedContainerOrNil = container
+    }
+    return focus
+}
+
+// ======================================== i3-like `focus parent` / `focus child` (HydroSpace)
+// See dev-docs/hydrospace-focus-parent.md
+
+/// The container selected by `focus parent`. macOS can't focus containers, so the native focus stays on the
+/// `globalFocus.windowOrNil` leaf (just like in i3). The selection is validated on every read (see
+/// ``isValidContainerSelection(_:_:)``) and dropped in ``setFocus(to:)`` whenever the focus changes
+@MainActor private var _selectedContainer: ContainerSelection? = nil
+private struct ContainerSelection {
+    weak var container: TilingContainer?
+    /// The focused window at the moment of selection. If the focused window changes, the selection is invalid
+    let windowId: OpaqueWindowId
+}
+
+/// i3 "focused container": the container selected by `focus parent`, or the focused window otherwise.
+/// nil if the focused workspace is empty.
+/// Use it to visualize the focus (e.g. to draw the focus border around the whole selected container)
+@MainActor var focusedNode: TreeNode? { globalFocus.focusedNodeOrNil }
+
+/// Select `container` in addition to the focused window (`focus parent`). Pass nil to reset the selection back
+/// to the window. The container must contain the currently focused window. Returns false if the selection is invalid
+@MainActor func setSelectedContainer(_ container: TilingContainer?) -> Bool {
+    guard let container else {
+        _selectedContainer = nil
+        return true
+    }
+    let focus = _focus.live
+    guard let window = focus.windowOrNil, isValidContainerSelection(container, focus) else { return false }
+    _selectedContainer = ContainerSelection(container: container, windowId: window.windowId)
+    return true
+}
+
+@MainActor private func isValidContainerSelection(_ container: TilingContainer, _ focus: LiveFocus) -> Bool {
+    guard let window = focus.windowOrNil else { return false }
+    return container.lifeStatus == .alive &&
+        container.parent is TilingContainer && // non-root and bound
+        container.nodeWorkspace == focus.workspace &&
+        window.parents.contains(where: { $0 === container })
+}
 
 @MainActor func setFocus(to newFocus: LiveFocus) -> Bool {
     if _focus == newFocus.frozen { return true }
@@ -69,6 +123,7 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
     }
 
     _focus = newFocus.frozen
+    _selectedContainer = nil // Any focus change resets the `focus parent` selection
     let status = newFocus.workspace.workspaceMonitorInfo.setVisibleWorkspace(newFocus.workspace)
 
     newFocus.windowOrNil?.markAsMostRecentChild()

@@ -20,6 +20,16 @@ struct MoveNodeToMonitorCommand: Command {
                     .map { dir in dir.isPositive && targetWs.rootTilingContainer.orientation == dir.orientation }
                     ? 0
                     : INDEX_BIND_LAST
+                if let container = target.selectedContainerOrNil { // i3-like `focus parent`: move the whole container
+                    return moveContainerToWorkspace(
+                        container,
+                        targetWs,
+                        io,
+                        focusFollowsWindow: args.focusFollowsWindow,
+                        failIfNoop: args.failIfNoop,
+                        index: index,
+                    )
+                }
                 return moveWindowToWorkspace(
                     window,
                     targetWs,

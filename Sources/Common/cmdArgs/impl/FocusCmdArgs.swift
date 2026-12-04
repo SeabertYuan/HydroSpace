@@ -15,7 +15,7 @@ public struct FocusCmdArgs: CmdArgs {
             "--fail-if-macos-native-fullscreen": trueBoolFlag(\.failIfMacosNativeFullscreen),
             "--wrap-around": trueBoolFlag(\.wrapAroundAlias),
         ],
-        posArgs: [ArgParser(\.cardinalOrDfsDirection, upcastArgParserFun(parseCardinalOrDfsDirection))],
+        posArgs: [ArgParser(\.posArg, upcastArgParserFun(parseFocusPosArg))],
         conflictingFlags: [
             ["--wrap-around", "--boundaries-action"],
             ["--wrap-around", "--boundaries"],
@@ -29,11 +29,31 @@ public struct FocusCmdArgs: CmdArgs {
     fileprivate var wrapAroundAlias: Bool = false
     public var dfsIndex: UInt32? = nil
     public var cardinalOrDfsDirection: CardinalOrDfsDirection? = nil
+    public var focusLevel: FocusLevel? = nil
     public var floatingAsTiling: Bool = true
+
+    /// Positional argument: (left|down|up|right|dfs-next|dfs-prev|parent|child)
+    fileprivate var posArg: FocusPosArg? {
+        get { cardinalOrDfsDirection.map(FocusPosArg.cardinalOrDfsDirection) ?? focusLevel.map(FocusPosArg.level) }
+        set {
+            switch newValue {
+                case .cardinalOrDfsDirection(let it): cardinalOrDfsDirection = it
+                case .level(let it): focusLevel = it
+                case nil:
+                    cardinalOrDfsDirection = nil
+                    focusLevel = nil
+            }
+        }
+    }
 
     public init(rawArgs: StrArrSlice, cardinalOrDfsDirection: CardinalOrDfsDirection) {
         self.commonState = .init(rawArgs)
         self.cardinalOrDfsDirection = cardinalOrDfsDirection
+    }
+
+    public init(rawArgs: StrArrSlice, focusLevel: FocusLevel) {
+        self.commonState = .init(rawArgs)
+        self.focusLevel = focusLevel
     }
 
     public init(rawArgs: StrArrSlice, windowId: OpaqueWindowId) {
@@ -63,6 +83,7 @@ public enum FocusCmdTarget {
     case windowId(OpaqueWindowId)
     case dfsIndex(UInt32)
     case dfsRelative(DfsNextPrev)
+    case level(FocusLevel)
 
     var isDfsRelative: Bool {
         switch self {
@@ -79,6 +100,9 @@ extension FocusCmdArgs {
                 case .direction(let dir): .direction(dir)
                 case .dfsNextPrev(let nextPrev): .dfsRelative(nextPrev)
             }
+        }
+        if let focusLevel {
+            return .level(focusLevel)
         }
         if let windowId {
             return .windowId(windowId)
@@ -102,8 +126,11 @@ func parseFocusCmdArgs(_ args: StrArrSlice) -> ParsedCmd<FocusCmdArgs> {
                 ? .failure("\(raw.boundaries.rawValue) and \(raw.boundariesAction.rawValue) is an invalid combination of values")
                 : .cmd(raw)
         }
-        .filter("Mandatory argument is missing. \(CardinalOrDfsDirection.unionLiteral), --window-id or --dfs-index is required") {
-            $0.cardinalOrDfsDirection != nil || $0.windowId != nil || $0.dfsIndex != nil
+        .filter("Mandatory argument is missing. \(FocusPosArg.unionLiteral), --window-id or --dfs-index is required") {
+            $0.cardinalOrDfsDirection != nil || $0.focusLevel != nil || $0.windowId != nil || $0.dfsIndex != nil
+        }
+        .filter("(parent|child) is incompatible with other options") {
+            $0.focusLevel == nil || $0 == FocusCmdArgs(rawArgs: args, focusLevel: $0.focusLevel.orDie())
         }
         .filter("--window-id is incompatible with other options") {
             $0.windowId == nil || $0 == FocusCmdArgs(rawArgs: args, windowId: $0.windowId.orDie())
@@ -117,12 +144,42 @@ func parseFocusCmdArgs(_ args: StrArrSlice) -> ParsedCmd<FocusCmdArgs> {
             }
             return switch $0.target {
                 case .direction: true
-                case .dfsIndex, .dfsRelative, .windowId: false
+                case .dfsIndex, .dfsRelative, .windowId, .level: false
             }
         }
         .filter("(dfs-next|dfs-prev) only supports --boundaries workspace") {
             $0.target.isDfsRelative.implies($0.boundaries == .workspace)
         }
+}
+
+private enum FocusPosArg: Equatable, Sendable, CaseIterable, RawRepresentable {
+    case cardinalOrDfsDirection(CardinalOrDfsDirection)
+    case level(FocusLevel)
+
+    static var allCases: [FocusPosArg] {
+        CardinalOrDfsDirection.allCases.map { .cardinalOrDfsDirection($0) } + FocusLevel.allCases.map { .level($0) }
+    }
+
+    init?(rawValue: String) {
+        if let it = CardinalOrDfsDirection(rawValue: rawValue) {
+            self = .cardinalOrDfsDirection(it)
+        } else if let it = FocusLevel(rawValue: rawValue) {
+            self = .level(it)
+        } else {
+            return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+            case .cardinalOrDfsDirection(let it): it.rawValue
+            case .level(let it): it.rawValue
+        }
+    }
+}
+
+private func parseFocusPosArg(i: PosArgParserInput) -> ParsedCliArgs<FocusPosArg> {
+    .init(parseEnum(i.arg, FocusPosArg.self), advanceBy: 1)
 }
 
 private func parseBoundariesAction(i: SubArgParserInput) -> ParsedCliArgs<FocusCmdArgs.WhenBoundariesCrossed> {

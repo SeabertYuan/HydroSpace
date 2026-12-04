@@ -82,7 +82,7 @@ private func moveTilingWindow(_ window: Window) {
 }
 
 @MainActor
-func swapWindows(mruDominant window1: Window, _ window2: Window) {
+func swapWindows(mruDominant window1: TreeNode, _ window2: TreeNode) {
     if window1 == window2 { return }
 
     let binding2 = window2.unbindFromParent()

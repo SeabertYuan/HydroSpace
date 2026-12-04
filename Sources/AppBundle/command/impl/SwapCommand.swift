@@ -14,10 +14,11 @@ struct SwapCommand: Command {
             return .fail(io.err(noWindowIsFocused))
         }
 
+        let currentNode: TreeNode = target.selectedContainerOrNil ?? currentWindow // i3-like `focus parent` selection
         let targetWindow: Window?
         switch args.target.val {
             case .direction(let direction):
-                switch currentWindow.closestParent(hasInhabitedChildrenInDirection: direction, withLayout: nil) {
+                switch currentNode.closestParent(hasInhabitedChildrenInDirection: direction, withLayout: nil) {
                     case let (parent, _, neighborIndex)?:
                         targetWindow = parent.children[neighborIndex].findInhabitedLeafWindowRecursive(snappedTo: direction.opposite)
                     case nil where args.wrapAround:
@@ -27,7 +28,14 @@ struct SwapCommand: Command {
                 }
             case .dfsNextPrev(let nextPrev):
                 let windows = target.workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive
-                guard let currentIndex = windows.firstIndex(where: { $0 == target.windowOrNil }) else {
+                let anchor: Window? = switch target.selectedContainerOrNil {
+                    case let container?:
+                        nextPrev == .dfsNext
+                            ? container.allInhabitedLeafWindowsRecursive.last
+                            : container.allInhabitedLeafWindowsRecursive.first
+                    case nil: currentWindow
+                }
+                guard let currentIndex = windows.firstIndex(where: { $0 == anchor }) else {
                     return .fail
                 }
                 var targetIndex = switch nextPrev {
@@ -47,7 +55,10 @@ struct SwapCommand: Command {
             return .fail
         }
 
-        swapWindows(mruDominant: currentWindow, targetWindow)
+        if targetWindow.parents.contains(where: { $0 === currentNode }) {
+            return .fail(io.err("Can't swap the selected container with its own window"))
+        }
+        swapWindows(mruDominant: currentNode, targetWindow)
 
         if args.swapFocus {
             return .from(bool: targetWindow.focusWindow())
