@@ -7,6 +7,9 @@ struct FocusCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
+        if case .level(let level) = args.target {
+            return focusLevel(level, target, io)
+        }
         if let window = target.windowOrNil, await shouldFailBecauseFullscreen_nonCancellable(
             window: window,
             failIfFullscreen: args.failIfFullscreen,
@@ -27,29 +30,38 @@ struct FocusCommand: Command {
     @MainActor private func _run(_ target: LiveFocus, _ io: CmdIo) -> BinaryExitCode {
         switch args.target {
             case .direction(let direction):
-                let window = target.windowOrNil
-                if let (parent, _, neighborIndex) = window?.closestParent(hasInhabitedChildrenInDirection: direction, withLayout: nil) {
+                // If a container is selected (`focus parent`), navigate from the container to its siblings
+                let node = target.focusedNodeOrNil
+                if let (parent, _, neighborIndex) = node?.closestParent(hasInhabitedChildrenInDirection: direction, withLayout: nil) {
                     guard let windowToFocus = parent.children[neighborIndex]
                         .findInhabitedLeafWindowRecursive(snappedTo: direction.opposite) else { return .fail(io.err(bugPrompt())) }
-                    return .from(bool: windowToFocus.focusWindow())
+                    return .from(bool: windowToFocus.focusWindowAndResetSelection())
                 } else {
                     return hitWorkspaceBoundaries(target, io, args, direction)
                 }
             case .windowId(let windowId):
                 if let windowToFocus = Window.get(byId: windowId) {
-                    return .from(bool: windowToFocus.focusWindow())
+                    return .from(bool: windowToFocus.focusWindowAndResetSelection())
                 } else {
                     return .fail(io.err("Can't find window with ID \(windowId)"))
                 }
             case .dfsIndex(let dfsIndex):
                 if let windowToFocus = target.workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive.getOrNil(atIndex: Int(dfsIndex)) {
-                    return .from(bool: windowToFocus.focusWindow())
+                    return .from(bool: windowToFocus.focusWindowAndResetSelection())
                 } else {
                     return .fail(io.err("Can't find window with DFS index \(dfsIndex)"))
                 }
             case .dfsRelative(let nextPrev):
                 let windows = target.workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive
-                guard let currentIndex = windows.firstIndex(where: { $0 == target.windowOrNil }) else {
+                // If a container is selected (`focus parent`), dfs-next/dfs-prev jump over the whole container
+                let anchor: Window? = switch target.selectedContainerOrNil {
+                    case let container?:
+                        nextPrev == .dfsNext
+                            ? container.allInhabitedLeafWindowsRecursive.last
+                            : container.allInhabitedLeafWindowsRecursive.first
+                    case nil: target.windowOrNil
+                }
+                guard let currentIndex = windows.firstIndex(where: { $0 == anchor }) else {
                     return .fail
                 }
                 var targetIndex = switch nextPrev {
@@ -64,8 +76,74 @@ struct FocusCommand: Command {
                         case .wrapAroundAllMonitors: return .fail(io.err(bugPrompt("Must be discarded by args parser")))
                     }
                 }
-                return .from(bool: windows[targetIndex].focusWindow())
+                return .from(bool: windows[targetIndex].focusWindowAndResetSelection())
+            case .level:
+                return .fail(io.err(bugPrompt("Must be handled by focusLevel")))
         }
+    }
+}
+
+/// i3-like `focus parent` / `focus child`. See dev-docs/hydrospace-focus-parent.md
+@MainActor private func focusLevel(_ level: FocusLevel, _ target: LiveFocus, _ io: CmdIo) -> BinaryExitCode {
+    guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
+    let current = target.selectedContainerOrNil
+    let newSelection: TilingContainer?
+    switch level {
+        case .parent:
+            let node: TreeNode = current ?? window
+            guard node.parent is TilingContainer else {
+                return .fail(io.err("Can't focus parent: only tiling windows have parent containers"))
+            }
+            guard let parent = node.parentContainerForFocusParent else {
+                return .fail(io.err("Can't focus parent: the focused node is already a top-level node of the workspace"))
+            }
+            newSelection = parent
+        case .child:
+            guard let current else {
+                return .fail(io.err("Can't focus child: a window is already focused"))
+            }
+            newSelection = window.childContainerForFocusChild(of: current)
+    }
+    // The target might come from AEROSPACE_WINDOW_ID env. No-op if the window is already focused
+    guard window.focusWindow() else { return .fail }
+    return .from(bool: setSelectedContainer(newSelection))
+}
+
+extension TreeNode {
+    /// The container that `focus parent` selects: the closest alive ancestor container, skipping
+    /// transparent (`mustBeFlattened`) containers. nil for direct children of the root container (like in i3, you
+    /// can't go above the workspace level; in AeroSpace, the root container is the workspace level)
+    @MainActor fileprivate var parentContainerForFocusParent: TilingContainer? {
+        var node: TreeNode = self
+        while let parent = node.parent as? TilingContainer, !parent.isRootContainer {
+            switch parent.lifeStatus {
+                case .alive: return parent
+                case .mustBeFlattened, .deadOrInvisible: node = parent
+            }
+        }
+        return nil
+    }
+}
+
+extension Window {
+    /// The node that `focus child` selects when `container` is selected: one level down, towards the focused window.
+    /// Returns nil if the next level is the window itself
+    @MainActor fileprivate func childContainerForFocusChild(of container: TilingContainer) -> TilingContainer? {
+        let path = parentsWithSelf // [self, parent, grandparent, ...]
+        guard let containerIndex = path.firstIndex(where: { $0 === container }) else { return nil }
+        for node in path[..<containerIndex].reversed() {
+            if let node = node as? TilingContainer, node.lifeStatus == .alive {
+                return node
+            }
+        }
+        return nil
+    }
+
+    /// `focus <direction>` and others always land on a window, even if the window is already focused
+    @MainActor fileprivate func focusWindowAndResetSelection() -> Bool {
+        let result = focusWindow()
+        if result { _ = setSelectedContainer(nil) }
+        return result
     }
 }
 
@@ -122,7 +200,7 @@ struct FocusCommand: Command {
     guard let windowToFocus = target.workspace.findInhabitedLeafWindowRecursive(snappedTo: direction.opposite) else {
         return .fail(io.err(noWindowIsFocused))
     }
-    return .from(bool: windowToFocus.focusWindow())
+    return .from(bool: windowToFocus.focusWindowAndResetSelection())
 }
 
 @MainActor private func makeFloatingWindowsSeenAsTiling(workspace: Workspace) async -> [FloatingWindowData] {
