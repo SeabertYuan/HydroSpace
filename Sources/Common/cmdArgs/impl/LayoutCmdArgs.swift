@@ -104,6 +104,13 @@ extension String {
         } else if self == "v_list" {
             return .v_tiles
         }
-        return nil
+        // HydroSpace: i3 layout names
+        return switch self {
+            case "tabbed": .h_accordion
+            case "stacking": .v_accordion
+            case "splith": .h_tiles
+            case "splitv": .v_tiles
+            default: nil
+        }
     }
 }
