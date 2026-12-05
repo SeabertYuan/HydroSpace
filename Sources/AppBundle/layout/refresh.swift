@@ -164,6 +164,7 @@ private func layoutWorkspaces() async throws {
         return
     }
     let monitors = globalUnsortedMonitorInfos
+    gcMonitors(monitors) // Layout must use the actual monitor rects. Commands (light sessions) don't call gcMonitors
     var monitorToOptimalHideCorner: [Point: OptimalHideCorner] = [:]
     for monitor in monitors {
         let xOff = monitor.width * 0.1

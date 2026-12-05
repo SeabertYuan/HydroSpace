@@ -23,8 +23,8 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
 }
 
-@MainActor private func rearrangeMonitors() {
-    var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+@MainActor private func rearrangeMonitors(_ monitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor
     pointToMonitor = [:]
@@ -113,8 +113,23 @@ extension MonitorInfo {
     }
 }
 
-@MainActor func gcMonitors() {
-    if pointToMonitor.count != globalUnsortedMonitorInfos.count {
-        rearrangeMonitors()
+/// Syncs the `Monitor` tree nodes with the actual monitor configuration
+///
+/// `Monitor` caches a ``MonitorInfo`` snapshot, and monitors are identified by their top-left corner. A configuration
+/// change that keeps the same set of top-left corners doesn't trigger ``rearrangeMonitors``:
+/// - a smaller display at (0, 0) is replaced by a bigger one at (0, 0) (e.g. switching from the built-in display to an
+///   external one)
+/// - a resolution change of the same display
+/// - a Dock/menu bar change (``MonitorInfo/visibleRect`` changes)
+///
+/// The cached snapshots must be refreshed in such cases. Otherwise, layout and window hiding keep using the old rects
+@MainActor func gcMonitors(_ monitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    let pointToInfo = Dictionary(monitorInfos.map { ($0.rect.topLeftCorner, $0) }, uniquingKeysWith: { first, _ in first })
+    if pointToMonitor.count != monitorInfos.count || pointToMonitor.keys.contains(where: { pointToInfo[$0] == nil }) {
+        rearrangeMonitors(monitorInfos)
+    } else {
+        for (point, monitor) in pointToMonitor {
+            monitor._info = pointToInfo[point].orDie()
+        }
     }
 }
