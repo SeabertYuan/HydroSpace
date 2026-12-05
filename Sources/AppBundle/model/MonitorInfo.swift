@@ -94,8 +94,19 @@ private let testMonitorInfo = MonitorInfoImpl(
     isMain: true,
 )
 
+nonisolated(unsafe) private var _testMonitorInfos: [MonitorInfo] = [testMonitorInfo]
+/// Unit tests only. Allows tests to simulate a monitor configuration change (e.g. a display swap or a resolution change)
+var testMonitorInfos: [MonitorInfo] {
+    get { unsafe _testMonitorInfos }
+    set {
+        check(isUnitTest)
+        unsafe _testMonitorInfos = newValue
+    }
+}
+var defaultTestMonitorInfos: [MonitorInfo] { [testMonitorInfo] }
+
 var mainMonitorInfo: MonitorInfo {
-    if isUnitTest { return testMonitorInfo }
+    if isUnitTest { return testMonitorInfos.first(where: \.isMain) ?? testMonitorInfos.first ?? testMonitorInfo }
     let screens = NSScreen.screens
     // Fallback: If main screen can't be found (e.g., during display reconfiguration),
     // return screens.first or testMonitor to avoid crash
@@ -106,7 +117,7 @@ var mainMonitorInfo: MonitorInfo {
 
 var globalUnsortedMonitorInfos: [MonitorInfo] {
     isUnitTest
-        ? [testMonitorInfo]
+        ? testMonitorInfos
         : NSScreen.screens.enumerated().map { $0.element.toMonitorInfo(monitorAppKitNsScreenScreensId: $0.offset + 1) }
 }
 
