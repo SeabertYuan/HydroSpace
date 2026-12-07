@@ -201,17 +201,39 @@ struct ScratchpadCommandTest {
         assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
         assertEquals(workspaceA.floatingWindows.map(\.windowId), [1])
 
-        // The window on the invisible workspace stays there. Without criteria, only hidden windows are shown
+        // Like in i3, the window shown on another (even invisible) workspace is moved to the focused workspace
         let workspaceB = Workspace.get(byName: "b")
         assertTrue(workspaceB.focusWorkspace())
-        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 2)
-
-        // With criteria, the window is moved to the focused workspace
-        assertEquals(await runScratchpadTestCmd("scratchpad-show --window-id 1").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
         assertEquals(workspaceA.floatingWindows.map(\.windowId), [])
         assertEquals(workspaceB.floatingWindows.map(\.windowId), [1])
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
         assertEquals(globalFocus.workspace, workspaceB)
+
+        // With criteria, the window is moved to the focused workspace as well
+        let workspaceC = Workspace.get(byName: "c")
+        assertTrue(workspaceC.focusWorkspace())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show --window-id 1").exitCode.rawValue, 0)
+        assertEquals(workspaceB.floatingWindows.map(\.windowId), [])
+        assertEquals(workspaceC.floatingWindows.map(\.windowId), [1])
+        assertEquals(globalFocus.windowOrNil?.windowId, 1)
+        assertEquals(globalFocus.workspace, workspaceC)
+    }
+
+    @Test func testShowPrefersMovingShownWindowOverShowingHiddenOne() async {
+        let workspaceA = Workspace.get(byName: "a")
+        TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspaceA.rootTilingContainer)
+        assertTrue(workspaceA.focusWorkspace())
+        assertEquals(await runScratchpadTestCmd("move-node-to-scratchpad --window-id 1").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("move-node-to-scratchpad --window-id 2").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0) // Shows 1 on 'a'
+
+        let workspaceB = Workspace.get(byName: "b")
+        assertTrue(workspaceB.focusWorkspace())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(workspaceB.floatingWindows.map(\.windowId), [1]) // Window 1 followed, window 2 is still hidden
+        assertEquals(hiddenScratchpadWindows.map(\.windowId), [2])
     }
 
     @Test func testTilingRemovesFromScratchpad() async {

@@ -42,9 +42,10 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
 - `scratchpad-show` - i3 `scratchpad_show` algorithm:
   1. focused window is a shown scratchpad window -> hide it
   2. a shown scratchpad window on the focused workspace -> focus it
-  3. a shown scratchpad window on another *visible* workspace (another monitor) -> move it here, focus
+  3. a shown scratchpad window on another workspace (visible or not, other monitors first) -> move it here, focus.
+     Same as i3 (it walks all_cons and only skips the internal __i3_scratch workspace). That's what makes a shown
+     scratchpad window "follow" you: switch workspace, press the key, the window comes along
   4. show the first hidden scratchpad window, focus; fail if the scratchpad is empty
-  A shown scratchpad window on an *invisible* workspace stays there (rules 1-3 don't see it), same as i3.
 - `scratchpad-show --window-id <id>` / `--app-bundle-id <id>` - i3 `[criteria] scratchpad show`: for each matching scratchpad
   window (hidden or shown): if shown on the focused workspace -> hide, otherwise show on the focused workspace (moving it from
   another workspace if needed) and focus. `--window-id` is a criterion here and doesn't change the command's focus target.

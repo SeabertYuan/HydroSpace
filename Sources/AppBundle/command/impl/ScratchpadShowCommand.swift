@@ -30,8 +30,11 @@ struct ScratchpadShowCommand: Command {
         if let window = workspace.floatingWindows.first(where: { $0.isShownScratchpadWindow && $0.lifeStatus.isInhabited }) {
             return .from(bool: window.focusWindow())
         }
-        // 3. There is a scratchpad window on another visible workspace (another monitor) => move it to the workspace
-        for otherWorkspace in Workspace.all where otherWorkspace.isVisible && otherWorkspace != workspace {
+        // 3. There is a scratchpad window on another workspace => move it to the workspace (i3 checks all workspaces,
+        //    not only visible ones. That's how a shown scratchpad window "follows" you to other workspaces).
+        //    Windows on other monitors are preferred
+        let otherWorkspaces = Workspace.all.filter { $0 != workspace }.sorted { $0.isVisible && !$1.isVisible }
+        for otherWorkspace in otherWorkspaces {
             if let window = otherWorkspace.floatingWindows.first(where: { $0.isShownScratchpadWindow && $0.lifeStatus.isInhabited }) {
                 return .from(bool: showScratchpadWindow(window, on: workspace))
             }

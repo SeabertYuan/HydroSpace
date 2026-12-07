@@ -534,6 +534,7 @@ It's modeled after https://i3wm.org/docs/userguide.html#_scratchpad[i3's scratch
 as a floating window and focuses it.
 If the focused window is a scratchpad window, `scratchpad-show` hides it back.
 Invoking `scratchpad-show` repeatedly cycles through the scratchpad windows.
+A shown scratchpad window follows you: switch to another workspace and invoke `scratchpad-show` to bring it along.
 `scratchpad-show --app-bundle-id <app-bundle-id>` toggles only the windows of the specified app.
 * xref:commands.adoc#list-windows[list-windows --scratchpad] lists scratchpad windows (both hidden and shown).
 
