@@ -27,7 +27,7 @@ private let layoutFileQueue = DispatchQueue(label: "HydroSpace.persist-layout")
 /// Saving starts once the startup restore is done. Otherwise, the flat tree of the freshly detected windows would
 /// overwrite the file before it's restored
 @MainActor private var isLayoutSavingEnabled = false
-@MainActor private var lastSavedLayoutContent: PersistedLayoutContent? = nil
+@MainActor private var lastSavedLayoutContent: PersistedLayout? = nil
 @MainActor private var persistLayoutTask: Task<(), any Error>? = nil
 
 @MainActor private var canPersistLayout: Bool {

@@ -217,7 +217,7 @@ struct PersistLayoutTest {
         assertEquals(matchFrozenMonitors([noIds], [persistTestMonitor1, persistTestMonitor2]).map(\.1.displayId), [2])
     }
 
-    @Test func testRestoredWindowIsPlacedOnce() async throws {
+    @Test func testRestoredWindowIsPlacedOnce() throws {
         let workspace = Workspace.get(byName: name)
         assertTrue(workspace.focusWorkspace())
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
@@ -293,7 +293,7 @@ struct PersistLayoutTest {
         assertEquals(decoded.reason, "test")
     }
 
-    @Test func testSaveSkipsUnchangedLayout() async throws {
+    @Test func testSaveSkipsUnchangedLayout() throws {
         let dir = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         persistedLayoutDirForTests = dir
@@ -315,7 +315,7 @@ struct PersistLayoutTest {
         resetLayoutSavingForTests()
     }
 
-    @Test func testDisabled() async throws {
+    @Test func testDisabled() throws {
         let dir = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         persistedLayoutDirForTests = dir
@@ -334,7 +334,7 @@ struct PersistLayoutTest {
         resetLayoutSavingForTests()
     }
 
-    @Test func testLoadConsumesTheFile() async throws {
+    @Test func testLoadConsumesTheFile() throws {
         let dir = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
         persistedLayoutDirForTests = dir

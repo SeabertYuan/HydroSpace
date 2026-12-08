@@ -12,7 +12,9 @@ import Common
 @MainActor var pendingLayoutRestore: PendingLayoutRestore? = nil
 
 struct PersistedWindowKey: Hashable {
+    // periphery:ignore - Hashable
     let pid: Int32
+    // periphery:ignore - Hashable
     let windowId: UInt32
 }
 

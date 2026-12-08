@@ -7,27 +7,29 @@ import Common
 struct PersistedLayout: Sendable, Equatable {
     static let currentVersion = 1
 
+    // periphery:ignore - Codable
     var version: Int = currentVersion
     /// kern.boottime. Window ids and pids are only meaningful within the same boot
     var bootTime: Int?
+    // periphery:ignore - Codable
     var savedAt: Date
     /// "termination" or "periodic". Informational
     var reason: String
     /// Informational
+    // periphery:ignore - Codable
     var hydrospaceVersion: String = "\(aeroSpaceAppVersion) \(gitHash)"
     var apps: [PersistedApp]
     /// Maps the window ids of ``world`` (OpaqueWindowId of the session that saved the file) to native window ids
     var windows: [PersistedWindowRef]
     var world: FrozenWorld
 
-    /// Everything except the informational fields. Used to skip writing an unchanged layout
-    var content: PersistedLayoutContent { PersistedLayoutContent(apps: apps, windows: windows, world: world) }
-}
-
-struct PersistedLayoutContent: Equatable {
-    let apps: [PersistedApp]
-    let windows: [PersistedWindowRef]
-    let world: FrozenWorld
+    /// The layout without the informational fields. Used to skip writing an unchanged layout
+    var content: PersistedLayout {
+        var result = self
+        result.savedAt = .distantPast
+        result.reason = ""
+        return result
+    }
 }
 
 struct PersistedApp: Codable, Sendable, Equatable {
