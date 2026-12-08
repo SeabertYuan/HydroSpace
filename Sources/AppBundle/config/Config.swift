@@ -65,6 +65,7 @@ struct Config: Withable {
     var onWindowDetected: [WindowDetectedCallback] = []
     var onModeChanged: Shell<any Command> = .empty
     var scratchpad: ScratchpadConfig = ScratchpadConfig()
+    var persistLayout: Bool = true // HydroSpace. See dev-docs/hydrospace-persist-layout.md
 }
 
 struct FocusFollowsMouse: Withable {
