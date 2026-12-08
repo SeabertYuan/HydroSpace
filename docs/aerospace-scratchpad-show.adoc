@@ -28,7 +28,9 @@ Without flags, the first applicable rule wins:
 . If the focused window is a scratchpad window, it's hidden back to the scratchpad.
 . If a scratchpad window is shown on the focused workspace but it isn't focused, it gets focused.
 . If a scratchpad window is shown on another workspace, it's moved to the focused workspace and focused (scratchpad windows on other monitors are preferred).
-  That's how a shown scratchpad window follows you to other workspaces.
+  Shown scratchpad windows are xref:commands.adoc#sticky[sticky] by default (`scratchpad.sticky = true`),
+  so they follow you to other workspaces of their monitor without this rule.
+  The rule brings a scratchpad window from another monitor, or a non-sticky scratchpad window from another workspace.
 . Otherwise, the next window of the scratchpad is shown as a floating window on the focused workspace and focused.
 Windows are shown in the order they were hidden (the window that was hidden the longest time ago is shown first),
 so invoking the command repeatedly cycles through the scratchpad windows.

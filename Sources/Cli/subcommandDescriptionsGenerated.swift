@@ -38,6 +38,7 @@ let subcommandDescriptions = [
     ["  run-callback", "Run AeroSpace config callbacks on demand"],
     ["  scratchpad-show", "Show, hide or cycle windows of the scratchpad"],
     ["  split", "Split focused window"],
+    ["  sticky", "Make a floating window sticky: it follows you when you switch workspaces on its monitor"],
     ["  subscribe", "Subscribe to AeroSpace events and receive notifications via socket"],
     ["  summon-workspace", "Move the requested workspace to the focused monitor."],
     ["  swap", "Swaps the focused window with another window."],

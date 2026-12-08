@@ -40,6 +40,7 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case runCallback = "run-callback"
     case scratchpadShow = "scratchpad-show"
     case split
+    case sticky
     case subscribe
     case summonWorkspace = "summon-workspace"
     case swap
@@ -136,6 +137,8 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 result[kind.rawValue] = SubCommandParser(ScratchpadShowCmdArgs.init)
             case .split:
                 result[kind.rawValue] = SubCommandParser(parseSplitCmdArgs)
+            case .sticky:
+                result[kind.rawValue] = SubCommandParser(StickyCmdArgs.init)
             case .subscribe:
                 result[kind.rawValue] = SubCommandParser(parseSubscribeCmdArgs)
             case .summonWorkspace:

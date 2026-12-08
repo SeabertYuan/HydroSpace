@@ -25,6 +25,9 @@ aerospace move-node-to-workspace [-h|--help] [--focus-follows-window] [--fail-if
 
 `(next|prev)` is identical to `workspace (next|prev)`
 
+Like in sway, a xref:commands.adoc#sticky[sticky] floating window can't be moved to another workspace on the same monitor
+(it would come back on the next workspace switch anyway), unless `--focus-follows-window` is used.
+
 // =========================================================== Options
 include::./util/conditional-options-header.adoc[]
 
