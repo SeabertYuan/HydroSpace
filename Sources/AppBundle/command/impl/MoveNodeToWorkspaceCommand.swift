@@ -60,6 +60,15 @@ func moveWindowToWorkspace(_ window: Window, _ targetWorkspace: Workspace, _ io:
                 .succ(io.err("Window '\(window.windowId)' already belongs to workspace '\(targetWorkspace.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
         }
     }
+    // sway: a sticky window always stays on the visible workspace of its monitor
+    if !focusFollowsWindow, window.isEffectivelySticky, let subjectWs = window.nodeWorkspace,
+       subjectWs.workspaceMonitorInfo.rect.topLeftCorner == targetWorkspace.workspaceMonitorInfo.rect.topLeftCorner
+    {
+        return .fail(io.err(
+            "Can't move sticky window \(window.windowId) to another workspace on the same monitor. " +
+                "Use --focus-follows-window or 'sticky disable' first",
+        ))
+    }
     let targetContainer: NonLeafTreeNodeObject = window.isFloating
         ? targetWorkspace.floatingWindowsContainer
         : targetWorkspace.rootTilingContainer

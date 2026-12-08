@@ -143,7 +143,20 @@ extension Window {
     @MainActor func toLiveFocusOrNil() -> LiveFocus? { visualWorkspace.map { LiveFocus(windowOrNil: self, workspace: $0) } }
 }
 extension Workspace {
-    @MainActor func focusWorkspace() -> Bool { setFocus(to: toLiveFocus()) }
+    @MainActor func focusWorkspace() -> Bool { focusWorkspace(keepingStickyFocusOf: globalFocus.windowOrNil) }
+
+    /// i3 `output_push_sticky_windows`: if the previously focused window is a sticky window that was pushed to this
+    /// workspace (because the workspace became visible on the window's monitor), the window keeps the focus.
+    /// `prevFocusedWindow` must be captured before the workspace becomes visible. See dev-docs/hydrospace-sticky.md
+    @MainActor func focusWorkspace(keepingStickyFocusOf prevFocusedWindow: Window?) -> Bool {
+        let result = setFocus(to: toLiveFocus())
+        if result, let prevFocusedWindow, prevFocusedWindow.isEffectivelySticky, prevFocusedWindow.nodeWorkspace == self,
+           globalFocus.windowOrNil != prevFocusedWindow
+        {
+            return prevFocusedWindow.focusWindow()
+        }
+        return result
+    }
 
     func toLiveFocus() -> LiveFocus {
         // todo unfortunately mostRecentWindowRecursive may recursively reach empty rootTilingContainer

@@ -16,6 +16,7 @@ struct SummonWorkspaceCommand: Command {
             }
         }
         let prevMonitor = workspace.isVisible ? workspace.workspaceMonitorInfo : nil
+        let prevFocusedWindow = globalFocus.windowOrNil // A focused sticky window keeps the focus
         if monitor.setVisibleWorkspace(workspace) {
             if let prevMonitor {
                 let stubWorkspace = getStubWorkspace(for: prevMonitor)
@@ -24,7 +25,7 @@ struct SummonWorkspaceCommand: Command {
                     "getStubWorkspace generated incompatible stub workspace (\(stubWorkspace)) for the monitor (\(prevMonitor)",
                 )
             }
-            return .from(bool: workspace.focusWorkspace())
+            return .from(bool: workspace.focusWorkspace(keepingStickyFocusOf: prevFocusedWindow))
         } else {
             return .fail(io.err("Can't move workspace '\(workspace.name)' to monitor '\(monitor.name)'. workspace-to-monitor-force-assignment doesn't allow it"))
         }

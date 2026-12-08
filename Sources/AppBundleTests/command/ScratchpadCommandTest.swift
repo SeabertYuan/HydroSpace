@@ -194,6 +194,7 @@ struct ScratchpadCommandTest {
     }
 
     @Test func testShowMovesWindowFromAnotherWorkspace() async {
+        config.scratchpad.sticky = false // Sticky windows follow without 'scratchpad-show'. See StickyCommandTest
         let workspaceA = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         assertTrue(workspaceA.focusWorkspace())
@@ -221,6 +222,7 @@ struct ScratchpadCommandTest {
     }
 
     @Test func testShowPrefersMovingShownWindowOverShowingHiddenOne() async {
+        config.scratchpad.sticky = false // Sticky windows follow without 'scratchpad-show'. See StickyCommandTest
         let workspaceA = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspaceA.rootTilingContainer)
@@ -268,6 +270,7 @@ struct ScratchpadCommandTest {
     }
 
     @Test func testMoveShownWindowToWorkspace() async {
+        config.scratchpad.sticky = false // Sticky windows can't be moved to another workspace of the same monitor
         let window1 = TestWindow.new(id: 1, parent: Workspace.get(byName: name).rootTilingContainer)
         assertTrue(window1.focusWindow())
         assertEquals(await runScratchpadTestCmd("move-node-to-scratchpad").exitCode.rawValue, 0)
@@ -368,7 +371,7 @@ struct ScratchpadCommandTest {
     }
 
     @Test func testConfig() {
-        assertEquals(defaultConfig.scratchpad, ScratchpadConfig(windowWidthPercent: 50, windowHeightPercent: 75))
+        assertEquals(defaultConfig.scratchpad, ScratchpadConfig(windowWidthPercent: 50, windowHeightPercent: 75, sticky: true))
         let result = parseConfig(
             """
             scratchpad.window-width-percent = 0

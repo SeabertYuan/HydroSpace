@@ -4,6 +4,8 @@ struct FrozenWorld {
     let monitors: [FrozenMonitor]
     let windowIds: Set<OpaqueWindowId>
     var scratchpadWindows: [FrozenScratchpadWindow] = []
+    /// Window.stickyOverride of windows that have it
+    var stickyOverrides: [OpaqueWindowId: Bool] = [:]
 }
 
 struct FrozenScratchpadWindow: Sendable {

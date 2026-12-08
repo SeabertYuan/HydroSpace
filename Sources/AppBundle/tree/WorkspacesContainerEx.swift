@@ -5,8 +5,11 @@ extension WorkspacesContainer {
     @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool {
         if !bindWorkspace(workspace) { return false }
         if visibleWorkspaceNameOrStale == workspace.name { return true }
+        // The name can be stale (e.g. the workspace was moved to another monitor). Only take it if it's still ours
+        let prevVisibleWorkspace = children.first { ($0 as? Workspace)?.name == visibleWorkspaceNameOrStale } as? Workspace
         prevVisibleWorkspaceName = visibleWorkspaceNameOrStale
         visibleWorkspaceNameOrStale = workspace.name
+        if let prevVisibleWorkspace { pushStickyWindows(from: prevVisibleWorkspace, to: workspace) } // HydroSpace: sticky windows
         return true
     }
 
