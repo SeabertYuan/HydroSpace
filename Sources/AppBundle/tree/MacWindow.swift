@@ -43,6 +43,7 @@ final class MacWindow: Window {
         try await debugWindowsIfRecording(window, .cancellable)
         if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
             await runOnWindowDetected(ifConventional: window)
+            await window.armFloatingByTitleIfNeeded(isFirefox: macApp.appId?.isFirefox == true) // HydroSpace
         }
         return window
     }

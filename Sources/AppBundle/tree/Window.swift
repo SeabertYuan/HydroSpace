@@ -12,6 +12,8 @@ open class Window: TreeNode, Hashable {
     var scratchpadState: ScratchpadState? = nil // nil if the window isn't a scratchpad window
     /// The flag set by the `sticky` command. nil means "use the default". See ``isSticky``
     var stickyOverride: Bool? = nil
+    /// HydroSpace: float the window once its title reveals that it's a popup. See firefoxExtensionWindows.swift
+    var floatsWhenTitleRevealsPopup: Bool = false
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
