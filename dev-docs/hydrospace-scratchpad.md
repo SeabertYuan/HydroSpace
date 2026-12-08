@@ -22,6 +22,8 @@ User-facing docs: `docs/guide.adoc#scratchpad`, `docs/aerospace-move-node-to-scr
   - *hidden* scratchpad window: `parent is ScratchpadWindowsContainer`
   - *shown* scratchpad window: `scratchpadState != nil && parent is FloatingWindowsContainer`
 - `Window.isFloating` is `true` for hidden scratchpad windows (i3: scratchpad windows are floating).
+- Shown scratchpad windows are sticky by default (`scratchpad.sticky`, HydroSpace deviation from i3). The default is
+  computed from `scratchpadState` in `Window.isSticky`; `sticky disable` overrides it. See dev-docs/hydrospace-sticky.md
 - `layout tiling` (and `layout floating tiling`) clears `scratchpadState` (i3: `floating toggle` removes the window
   from the scratchpad). `layout floating` clears it as well, so a stale state can never re-appear.
   Minimize/native fullscreen/hidden app round trips keep the state (the window returns to the floating container).
@@ -43,8 +45,10 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
   1. focused window is a shown scratchpad window -> hide it
   2. a shown scratchpad window on the focused workspace -> focus it
   3. a shown scratchpad window on another workspace (visible or not, other monitors first) -> move it here, focus.
-     Same as i3 (it walks all_cons and only skips the internal __i3_scratch workspace). That's what makes a shown
-     scratchpad window "follow" you: switch workspace, press the key, the window comes along
+     Same as i3 (it walks all_cons and only skips the internal __i3_scratch workspace). With `scratchpad.sticky = true` (default)
+     shown scratchpad windows are sticky and follow workspace switches on their monitor by themselves
+     (see dev-docs/hydrospace-sticky.md), so the rule matters for windows on other monitors and for non-sticky windows
+     (`sticky disable`, `scratchpad.sticky = false`)
   4. show the first hidden scratchpad window, focus; fail if the scratchpad is empty
 - `scratchpad-show --window-id <id>` / `--app-bundle-id <id>` - i3 `[criteria] scratchpad show`: for each matching scratchpad
   window (hidden or shown): if shown on the focused workspace -> hide, otherwise show on the focused workspace (moving it from
@@ -67,7 +71,8 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
 - Window closed / app terminated: `MacWindow.garbageCollect` unbinds the window; destruction of a hidden window doesn't
   change focus (same as minimized windows).
 - Lock screen (`closedWindowsCache`): `FrozenWorld.scratchpadWindows` stores id/state/hidden; restoration re-binds hidden
-  windows into the scratchpad and restores `scratchpadState` of shown ones.
+  windows into the scratchpad and restores `scratchpadState` of shown ones. `FrozenWorld.stickyOverrides` restores
+  explicit `sticky` flags.
 - AeroSpace quit: `AppServerTerminationHandler` already restores all `MacWindow.allWindowsMap` windows (incl. hidden ones).
 - AeroSpace restart: scratchpad membership isn't persisted to disk; windows come back as regular windows.
 - In unit tests `Window.get(byId:)` also looks into the scratchpad container.

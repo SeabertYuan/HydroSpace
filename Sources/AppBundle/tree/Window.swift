@@ -10,6 +10,8 @@ open class Window: TreeNode, Hashable {
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
     var scratchpadState: ScratchpadState? = nil // nil if the window isn't a scratchpad window
+    /// The flag set by the `sticky` command. nil means "use the default". See ``isSticky``
+    var stickyOverride: Bool? = nil
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {

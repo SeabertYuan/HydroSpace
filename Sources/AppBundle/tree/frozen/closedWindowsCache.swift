@@ -49,6 +49,8 @@ struct FrozenWorkspace: Sendable {
         scratchpadWindows: allScratchpadWindows.compactMap { window in
             window.scratchpadState.map { FrozenScratchpadWindow(id: window.windowId, state: $0, isHidden: window.isHiddenInScratchpad) }
         },
+        stickyOverrides: (allWs.flatMap(\.allLeafWindowsRecursive) + hiddenScratchpadWindows)
+            .reduce(into: [:]) { result, window in result[window.windowId] = window.stickyOverride },
     )
 }
 
@@ -90,6 +92,9 @@ struct FrozenWorkspace: Sendable {
         if frozenWindow.isHidden {
             window.bind(to: scratchpadWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
         }
+    }
+    for (windowId, stickyOverride) in closedWindowsCache.stickyOverrides {
+        MacWindow.get(byId: windowId)?.stickyOverride = stickyOverride
     }
     return true
 }

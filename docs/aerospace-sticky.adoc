@@ -1,0 +1,84 @@
+= aerospace-sticky(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-sticky
+// tag::purpose[]
+:manpurpose: Make a floating window sticky: it follows you when you switch workspaces on its monitor
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace sticky [-h|--help] [--window-id <window-id>] (enable|disable|toggle)
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+The command is an equivalent of i3's `sticky enable|disable|toggle`
+(https://i3wm.org/docs/userguide.html#_sticky_floating_windows[i3 user guide: Sticky floating windows]).
+
+A sticky window is "pinned" to its monitor:
+whenever another workspace becomes visible on the monitor (`workspace`, `workspace-back-and-forth`, `summon-workspace`,
+focusing a window on another workspace, clicking the monitor, etc.),
+the sticky windows of the previously visible workspace are moved to the newly visible one.
+They keep their position and size.
+If the sticky window was focused, it stays focused (like in i3).
+Sticky windows on other monitors aren't affected.
+
+Only floating windows can be sticky.
+Like in i3, the flag is remembered for tiling windows, but it takes effect only while the window is floating
+(e.g. after `layout floating`).
+When a window becomes sticky, it's moved to the visible workspace of its monitor (if it isn't there already).
+
+Like in sway, a sticky window can't be moved to another workspace on the same monitor with `move-node-to-workspace`
+(unless `--focus-follows-window` is used, which makes the target workspace visible).
+It can be moved to a workspace on another monitor (e.g. with `move-node-to-monitor`).
+
+Scratchpad windows keep the flag when they are hidden in the scratchpad: a sticky window is sticky again when it's shown.
+By default, windows shown with `scratchpad-show` are sticky (see `scratchpad.sticky` in xref:guide.adoc#scratchpad[the guide]).
+`sticky disable` overrides the default for the window.
+
+`toggle` makes a sticky window non-sticky and a non-sticky window sticky.
+
+Use `%{window-is-sticky}` in `list-windows --format` to inspect the flag.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
++
+Unlike in other commands, the flag can point to a window that is hidden in the scratchpad.
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+enable:: Make the window sticky
+disable:: Make the window non-sticky
+toggle:: Toggle the sticky flag of the window
+
+// =========================================================== Examples
+include::./util/conditional-examples-header.adoc[]
+
+* i3-like binding (i3: `bindsym $mod+Shift+s sticky toggle`): +
+`alt-shift-s = 'sticky toggle'`
+
+* A floating picture-in-picture-like window that is always visible on its monitor:
++
+[source,toml]
+----
+[[on-window-detected]]
+if.app-id = 'com.apple.QuickTimePlayerX'
+run = ['layout floating', 'sticky enable']
+----
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]
