@@ -1,6 +1,7 @@
 # HydroSpace: keep the window tree across restarts (i3 `restart` parity)
 
-Status: **design, not implemented yet** (Phase 1, draft PR).
+Status: **implemented** (Phase 2). The open questions were answered with the recommendations, see
+[Decisions](#decisions). Deviations from the original design are listed in [Implementation notes](#implementation-notes).
 
 ## Problem
 
@@ -93,25 +94,27 @@ Out of scope (future work):
   "reason": "termination",           // "termination" | "periodic" (informational; termination files have floating rects)
   "hydrospaceVersion": "0.0.0 abc123", // informational
   "apps": [ { "pid": 501, "bundleId": "org.mozilla.firefox", "launchDate": 1730000123.25 } ],
-  "monitors": [
-    { "displayId": 1, "name": "Built-in Retina Display", "rect": { "x": 0, "y": 0, "width": 1728, "height": 1117 },
-      "visibleWorkspace": "1", "workspaces": ["1", "3"] }
-  ],
-  "focusedWorkspace": "1",
-  "prevFocusedWorkspace": "3",       // workspace-back-and-forth
-  "focusedWindow": { "pid": 501, "windowId": 4711 },
-  "workspaces": [
-    { "name": "1",
-      "mru": [ { "pid": 501, "windowId": 4711 } ],  // most recent first; replayed to restore per-container MRU
-      "root": { "layout": "tiles", "orientation": "h", "weight": 1, "children": [
-          { "window": { "pid": 501, "windowId": 4711, "weight": 864 } },
-          { "container": { "layout": "accordion", "orientation": "v", "weight": 864, "children": [ … ] } } ] },
-      "floating": [ { "pid": 777, "windowId": 99, "geometry": { "x": 0.25, "y": 0.1, "width": 800, "height": 600 } } ],
-      "macosFullscreen": [ { "pid": 1, "windowId": 2, "macosPrevParent": "tiling" } ],
-      "macosHiddenApp":  [ … ] }
-  ],
-  "macosMinimized": [ … ],                          // global container in AeroSpace
-  "scratchpad": [ { "pid": 9, "windowId": 3, "scratchpadState": "changed", "geometry": { … } } ] // hidden, in show order
+  // OpaqueWindowId of the saving session → native window. The ids below ("id", "mru", "focusedWindow") refer to it
+  "windows": [ { "id": 7, "pid": 501, "windowId": 4711 } ],
+  "world": {
+    "monitors": [
+      { "displayId": 1, "name": "Built-in Retina Display", "topLeftX": 0, "topLeftY": 0, "visibleWorkspace": "1",
+        "workspaces": [
+          { "name": "1",
+            "mru": [ 7 ],  // all windows of the workspace, most recent first; replayed to restore per-container MRU
+            "root": { "layout": "tiles", "orientation": "h", "weight": 1, "children": [
+                { "window": { "id": 7, "weight": 864 } },
+                { "container": { "layout": "accordion", "orientation": "v", "weight": 864, "children": [ … ] } } ] },
+            "floating": [ { "id": 8, "weight": 1, "floatingGeometry": { "x": 0.25, "y": 0.1, "width": 800, "height": 600 } } ],
+            "macosFullscreen": [ { "id": 9, "weight": 1, "macosPrevParent": "tiling" } ],
+            "macosHiddenApp":  [ … ] } ] }
+    ],
+    "focusedWorkspace": "1",
+    "prevFocusedWorkspace": "3",       // workspace-back-and-forth
+    "focusedWindow": 7,
+    "macosMinimized": [ … ],           // global container in AeroSpace
+    "scratchpad": [ { "id": 3, "weight": 1, "scratchpad": "changed", "floatingGeometry": { … } } ] // hidden, in show order
+  }
 }
 ```
 
@@ -119,9 +122,9 @@ Every window entry has the same optional fields:
 
 - `weight`
 - `lastFloatingSize`
-- `geometry`: the floating rect. The position is proportional to the monitor of the window's workspace, the same way
+- `floatingGeometry`: the floating rect. The position is proportional to the monitor of the window's workspace, the same way
   `hideInCorner` remembers it. The size is in points.
-- `scratchpadState`: `fresh` or `changed`. Shown scratchpad windows are in `floating` with this field.
+- `scratchpad`: `fresh` or `changed` (`Window.scratchpadState`). Shown scratchpad windows are in `floating` with this field.
 - `sticky`: `Window.stickyOverride`. Only explicit flags are stored; the scratchpad default stays computed.
 - `fullscreen`, `noOuterGapsInFullscreen`: the AeroSpace `fullscreen` command
 - `macosPrevParent`
@@ -251,14 +254,16 @@ persist-layout = true
   checks.
 - `reload-config` takes effect immediately for saving.
 
-### Files touched (planned)
+### Files touched
 
-- New: `tree/frozen/persistLayout.swift` (envelope, encode/decode, save scheduling, restore passes)
+- New: `tree/frozen/persistLayoutFormat.swift` (envelope, Codable), `persistLayoutSave.swift` (path, save scheduling),
+  `persistLayoutRestore.swift` (load/validate, restore passes)
 - `tree/frozen/*` (Codable/Equatable, new fields, skip-missing tree restore)
 - `MacWindow.getOrRegister` (hook)
 - `initAppBundle.swift` (load + restore passes, skip `smartLayoutAtStartup`)
 - `layout/refresh.swift` (save trigger)
 - `util/appBundleUtil.swift` (snapshot before un-hide, signal sources)
+- `Common/util/commonUtil.swift` (`isTerminatingBecauseOfFatalError`, to skip the save on the `die()` path)
 - `config/Config.swift`, `config/parseConfig.swift`, `ConfigCommand` (`persist-layout`)
 - docs: `guide.adoc`, `default-config.toml`, and the scratchpad/sticky dev-docs ("not persisted" → persisted)
 
@@ -282,6 +287,33 @@ Each test runs freeze → JSON → decode → restore against a re-created set o
 - config parsing of `persist-layout`
 
 Then `check.sh full`, and a manual plan for `hydrospace-restart persist-layout`.
+
+## Decisions
+
+All six open questions below were answered with the recommendation:
+
+1. Config: a top-level `persist-layout = true` (default `true`).
+2. SIGTERM, SIGINT and SIGHUP quit gracefully in all builds (`DispatchSourceSignal` on the main queue).
+3. Quit keeps un-hiding all windows. The short flash during a restart is accepted.
+4. One file per build flavour: `layout.json` (release) and `layout-debug.json` (debug).
+5. Restored windows skip `on-window-detected` and the `window-detected` broadcast.
+6. The termination handler bug (finding 2) is fixed in a separate commit of this PR.
+
+## Implementation notes
+
+Where the implementation differs from the design above, or makes it more precise:
+
+- Writes run on a private serial `DispatchQueue`, not `Task.detached`. Writes stay ordered, and the termination save
+  can wait for a pending periodic write (`queue.sync {}`) before the process exits.
+- Containers whose windows are all gone aren't created at all, instead of being created and pruned by normalization.
+  Containers that keep one window stay; normalization flattens them as usual (if enabled).
+- `smartLayoutAtStartup()` is skipped iff at least one window of the focused workspace was restored.
+- The periodic snapshot is compared without the informational header fields (`savedAt`, `reason`, ...).
+- The MRU replay marks workspaces as recent too, so the visible workspace of each monitor is marked as the most recent
+  one afterwards (`getStubWorkspace` relies on it).
+- The `on-window-detected` skip itself (`MacWindow.getOrRegister`) can't be unit-tested, because `TestWindow` isn't a
+  `MacWindow`. The tests cover the lookup that decides it (`PendingLayoutRestore.placement`), and the manual test plan
+  covers the callbacks.
 
 ## Open questions (with my recommendation)
 
