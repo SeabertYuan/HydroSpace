@@ -5,6 +5,10 @@ import Foundation
 @MainActor public func initAppBundle() {
     Task.startUnstructured {
         initTerminationHandler()
+        // HydroSpace: quit gracefully on Ctrl-C, `kill`/`pkill` (hydrospace-restart) and a closed terminal in all builds
+        for signal in [SIGINT, SIGTERM, SIGHUP] {
+            interceptTermination(signal)
+        }
         unsafe _isCli = false
         unsafe _isUnitTest = false
         initServerArgs()
@@ -13,8 +17,6 @@ import Foundation
         // AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
         if isDebug {
             await toggleReleaseServerIfDebug(.off)
-            interceptTermination(SIGINT)
-            interceptTermination(SIGKILL)
         }
 
         await bootstrapConfig_nonCancellable()

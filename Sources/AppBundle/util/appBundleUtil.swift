@@ -8,14 +8,23 @@ let signposter = OSSignposter(subsystem: aeroSpaceAppId, category: .pointsOfInte
 let myPid = NSRunningApplication.current.processIdentifier
 let lockScreenAppBundleId = "com.apple.loginwindow"
 
+@MainActor private var terminationSignalSources: [any DispatchSourceSignal] = []
+
+/// Run the termination handler (persist the layout, move hidden windows back on screen) before exiting on `_signal`.
+/// The signal is delivered to a dispatch source on the main queue instead of a signal handler, so that the handler
+/// doesn't have to be async-signal-safe
+@MainActor
 func interceptTermination(_ _signal: Int32) {
-    signal(_signal, { (signal: Int32) in
-        check(Thread.current.isMainThread)
-        Task.startUnstructured { @MainActor in
+    signal(_signal, SIG_IGN) // Otherwise, the default action (terminate) wins over the dispatch source
+    let source = DispatchSource.makeSignalSource(signal: _signal, queue: .main)
+    source.setEventHandler {
+        MainActor.assumeIsolated {
             terminationHandler?.beforeTermination()
-            exit(signal)
         }
-    } as sig_t)
+        exit(_signal)
+    }
+    source.resume()
+    terminationSignalSources.append(source)
 }
 
 @MainActor
