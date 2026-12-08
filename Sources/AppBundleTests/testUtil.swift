@@ -77,6 +77,11 @@ func setUpWorkspacesForTests() {
     TestApp.shared.windows = []
 
     global_layoutForNextDetectedWindow = nil
+
+    // HydroSpace: persist-layout
+    pendingLayoutRestore = nil
+    persistedLayoutDirForTests = nil
+    resetLayoutSavingForTests()
 }
 
 extension ParsedCmd {

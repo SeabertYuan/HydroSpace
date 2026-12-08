@@ -30,6 +30,9 @@ import Foundation
                 .min()?
                 .focusWorkspace()
         }
+        // HydroSpace: restore the layout saved before the restart. See dev-docs/hydrospace-persist-layout.md
+        pendingLayoutRestore = loadPersistedLayoutForRestore()
+        restorePersistedVisibleWorkspaces()
         await runHeavyCompleteRefreshSession(
             .startup,
             // It's important for the first initialization to be non cancellable
@@ -38,7 +41,10 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            smartLayoutAtStartup()
+            if !finishStartupLayoutRestore() {
+                smartLayoutAtStartup()
+            }
+            enableLayoutSaving()
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
     }

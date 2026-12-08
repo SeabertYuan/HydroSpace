@@ -25,23 +25,32 @@ final class MacWindow: Window {
     static func getOrRegister(windowId: OpaqueWindowId, macApp: MacApp) async throws -> MacWindow {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
-        let data = try await unbindAndGetBindingDataForNewWindow(
-            windowId,
-            macApp,
-            isStartup
-                ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
-                : globalFocus.workspace,
-            window: nil,
-            .cancellable,
-        )
+        // HydroSpace: the window is in the persisted layout (HydroSpace was restarted). See dev-docs/hydrospace-persist-layout.md
+        let layoutRestore = pendingLayoutRestore
+        let persistedPlacement = layoutRestore?.placement(pid: macApp.pid, nativeWindowId: macApp.nativeWindowId(of: windowId))
+        let data = if let persistedPlacement, let layoutRestore {
+            layoutRestore.bindingData(for: persistedPlacement)
+        } else {
+            try await unbindAndGetBindingDataForNewWindow(
+                windowId,
+                macApp,
+                isStartup
+                    ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
+                    : globalFocus.workspace,
+                window: nil,
+                .cancellable,
+            )
+        }
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
         let window = MacWindow(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         allWindowsMap[windowId] = window
+        if let persistedPlacement, let layoutRestore { layoutRestore.didPlace(window, persistedPlacement) }
 
         try await debugWindowsIfRecording(window, .cancellable)
-        if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
+        // Like closedWindowsCache: restored windows don't run on-window-detected callbacks
+        if persistedPlacement == nil, try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
             await runOnWindowDetected(ifConventional: window)
         }
         return window

@@ -12,6 +12,9 @@ public var refreshSessionEvent: RefreshSessionEvent? = nil
 @TaskLocal
 private var recursionDetectorDuringTermination = false
 
+/// True while the termination handler runs because of `die` (a bug), as opposed to a regular quit
+public var isTerminatingBecauseOfFatalError: Bool { recursionDetectorDuringTermination }
+
 public func bugPrompt(_ __message: String = "", isDie: Bool = false, fileId: MyFileId = #myFileId) -> String {
     let _message = __message.contains("\n") ? "\n" + __message.prefixLines(with: "    ") : __message
     let thread = Thread.current

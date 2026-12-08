@@ -35,11 +35,20 @@ func initTerminationHandler() {
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
     func beforeTermination() {
+        var rects: [OpaqueWindowId: Rect] = [:]
+        for window in MacWindow.allWindowsMap.values {
+            rects[window.windowId] = window.macApp.getAxRectForTermination(window.windowId)
+        }
+        // HydroSpace: save the layout before the windows are moved. Not if we die because of a bug: the tree may be
+        // inconsistent, and restoring it could crash again. Then, the last periodic save is used
+        if !isTerminatingBecauseOfFatalError {
+            saveLayoutOnTermination(floatingRects: rects)
+        }
         // Make all windows fullscreen before Quit
         for window in MacWindow.allWindowsMap.values {
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
             // that's why it's not allowed to use `.parent` call in here
-            let monitor = window.macApp.getAxRectForTermination(window.windowId)?.center.monitorApproximation ?? mainMonitorInfo
+            let monitor = rects[window.windowId]?.center.monitorApproximation ?? mainMonitorInfo
             let monitorVisibleRect = monitor.visibleRect
             let windowSize = window.lastFloatingSize ?? CGSize(width: monitorVisibleRect.width, height: monitorVisibleRect.height)
             // Center the window on its monitor (not on the main monitor)
