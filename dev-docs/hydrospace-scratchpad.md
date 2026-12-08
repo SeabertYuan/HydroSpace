@@ -74,7 +74,8 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
   windows into the scratchpad and restores `scratchpadState` of shown ones. `FrozenWorld.stickyOverrides` restores
   explicit `sticky` flags.
 - AeroSpace quit: `AppServerTerminationHandler` already restores all `MacWindow.allWindowsMap` windows (incl. hidden ones).
-- AeroSpace restart: scratchpad membership isn't persisted to disk; windows come back as regular windows.
+- HydroSpace restart: persist-layout saves the hidden scratchpad windows (in show order) and the `scratchpadState` of
+  shown ones, and restores them. See `dev-docs/hydrospace-persist-layout.md`.
 - In unit tests `Window.get(byId:)` also looks into the scratchpad container.
 
 ## Known limitations
@@ -82,4 +83,4 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
 - Native focus of a hidden scratchpad window (cmd-tab, Dock click) doesn't show it (focus can't move to a window without a
   workspace, same as for minimized windows).
 - No criteria other than `--window-id`/`--app-bundle-id` (no title regex).
-- State isn't persisted across AeroSpace restarts.
+- The state survives HydroSpace restarts (persist-layout), but not app relaunches or reboots.
