@@ -55,6 +55,10 @@ func setUpWorkspacesForTests() {
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
 
+    testMonitorInfos = defaultTestMonitorInfos
+    gcMonitors()
+    resetMonitorConfigurationChangeForTests()
+
     for workspace in Workspace.all {
         for child in workspace.children {
             child.unbindFromParent()

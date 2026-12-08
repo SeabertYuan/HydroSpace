@@ -86,7 +86,11 @@ extension Window {
     fileprivate func layoutFloatingWindow(_ context: LayoutContext, _ windowRect: Rect?) {
         let workspace = context.workspace
         let currentMonitor = windowRect?.center.monitorApproximation
-        if let currentMonitor, let windowRect, workspace != currentMonitor.visibleWorkspace {
+        if let currentMonitor, let windowRect,
+           workspace != currentMonitor.visibleWorkspace ||
+           // The window is off-screen after a monitor configuration change (e.g. its display is gone)
+           isMonitorConfigurationChangedRecently && !currentMonitor.rect.contains(windowRect.center)
+        {
             let windowTopLeftCorner = windowRect.topLeftCorner
             let xProportion = (windowTopLeftCorner.x - currentMonitor.visibleRect.topLeftX) / currentMonitor.visibleRect.width
             let yProportion = (windowTopLeftCorner.y - currentMonitor.visibleRect.topLeftY) / currentMonitor.visibleRect.height

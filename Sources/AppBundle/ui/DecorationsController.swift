@@ -43,6 +43,8 @@ final class DecorationsController {
     private var titles: [OpaqueWindowId: String] = [:]
     private var lastModel: DecorationsModel = .empty
     private var lastConfig: DecorationsConfig? = nil
+    /// AppKit frames of the panels depend on the main monitor height (see appKitFrame)
+    private var lastMainMonitorHeight: CGFloat? = nil
     private var monitorPanels: [DecorationsOverlayPanel] = []
     private var floatingPanels: [OpaqueWindowId: FloatingBorderPanel] = [:]
     private var clickPanels: [TitleClickPanel] = []
@@ -99,13 +101,21 @@ final class DecorationsController {
         }
     }
 
+    /// The monitor configuration might have changed. Re-render everything on the next refresh (e.g. macOS may move the
+    /// panels by itself when a display is removed)
+    func invalidate() {
+        lastConfig = nil
+    }
+
     private func render(_ model: DecorationsModel, _ d: DecorationsConfig) {
+        let mainMonitorHeight = mainMonitorInfo.height
         defer {
             lastModel = model
             lastConfig = d
+            lastMainMonitorHeight = mainMonitorHeight
         }
         renderFloatingBorders(model.floatingBorders, d) // Always re-order relative to the target windows
-        if model == lastModel && d == lastConfig { return }
+        if model == lastModel && d == lastConfig && mainMonitorHeight == lastMainMonitorHeight { return }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
