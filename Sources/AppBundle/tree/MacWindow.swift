@@ -207,6 +207,16 @@ final class MacWindow: Window {
         prevUnhiddenProportionalPositionInsideWorkspaceRect = nil
     }
 
+    /// The proportional position inside the monitor before the window was hidden in the corner. Persisted across restarts
+    var positionBeforeHidingInCorner: Point? { prevUnhiddenProportionalPositionInsideWorkspaceRect }
+
+    /// Restores a persisted ``positionBeforeHidingInCorner``. The window must be hidden in the corner by the next
+    /// layout (it's on an invisible workspace or in the scratchpad), the next unhide moves it to this position
+    @MainActor
+    func restorePositionBeforeHidingInCorner(_ position: Point) {
+        prevUnhiddenProportionalPositionInsideWorkspaceRect = position
+    }
+
     override var isHiddenInCorner: Bool {
         prevUnhiddenProportionalPositionInsideWorkspaceRect != nil
     }
