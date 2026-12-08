@@ -50,10 +50,6 @@ extension AxUiElementMock {
         if id?.isFirefox == true && getIndividual(Ax.minimizeButtonAttr)?.getIndividual(Ax.enabledAttr) != true {
             return true
         }
-        // HydroSpace: Firefox extension pop-out windows (e.g. Bitwarden). See firefoxExtensionWindows.swift
-        if id?.isFirefox == true && isFirefoxExtensionWindowTitle(getIndividual(Ax.titleAttr)) {
-            return true
-        }
         if id == .photoBooth { return true }
         if id == .ghostty {
             return getIndividual(Ax.fullscreenButtonAttr)?.getIndividual(Ax.enabledAttr) != true &&

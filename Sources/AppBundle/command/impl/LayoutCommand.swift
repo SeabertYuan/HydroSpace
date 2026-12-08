@@ -15,7 +15,6 @@ struct LayoutCommand: Command {
             }
         }
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
-        target.windowOrNil?.floatsWhenTitleRevealsPopup = false // HydroSpace: the user decided the layout of the window
 
         let node: ConventionalWindowParentCases
         switch args.root ? nil : target.focusedNodeOrNil {

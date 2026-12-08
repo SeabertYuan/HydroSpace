@@ -25,15 +25,13 @@ func refreshDecorationsFetchingTitles(_ cm: CancellationMode) async throws {
     DecorationsController.shared.refresh()
 }
 
-/// kAXTitleChangedNotification handler (window titles for decorations, late popup detection)
+/// kAXTitleChangedNotification handler
 func titleChangedObs(_: AXObserver, ax: AXUIElement, _: CFString, _: UnsafeMutableRawPointer?) {
     let nativeWindowId = ax.containingNativeWindowId()
     let pid = ax.pid
     Task.startUnstructured { @MainActor in
-        guard TrayMenuModel.shared.isEnabled else { return }
+        guard config.decorations.enabled, TrayMenuModel.shared.isEnabled else { return }
         guard let nativeWindowId, let pid, let window = Window.get(byNativeId: nativeWindowId, pid: pid) else { return }
-        await titleChangedFloatIfPopup(window) // Firefox extension popups. See firefoxExtensionWindows.swift
-        guard config.decorations.enabled else { return }
         DecorationsController.shared.titleChanged(window)
     }
 }

@@ -994,9 +994,6 @@ For example, windows without a fullscreen button (NB! fullscreen button and maxi
 
 Windows that are recognized as dialogs are floated by default.
 
-HydroSpace also floats Firefox extension windows (e.g. Bitwarden "Pop out"), recognized by their `Extension: (...)` title prefix.
-If the title isn't known yet when the window appears, the window is floated as soon as the title is set (unless you've changed its layout, or an `on-window-detected` callback matches it).
-
 If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.
 It's fine to hardcode special handling for popular applications, AeroSpace already does it.
 Please see `isDialogHeuristic` function in AeroSpace sources.
