@@ -534,7 +534,8 @@ It's modeled after https://i3wm.org/docs/userguide.html#_scratchpad[i3's scratch
 as a floating window and focuses it.
 If the focused window is a scratchpad window, `scratchpad-show` hides it back.
 Invoking `scratchpad-show` repeatedly cycles through the scratchpad windows.
-A shown scratchpad window follows you: switch to another workspace and invoke `scratchpad-show` to bring it along.
+A shown scratchpad window is <<sticky-windows,sticky>> by default: it stays on the screen when you switch workspaces on its monitor.
+`scratchpad-show` on another monitor moves it to the focused workspace.
 `scratchpad-show --app-bundle-id <app-bundle-id>` toggles only the windows of the specified app.
 * xref:commands.adoc#list-windows[list-windows --scratchpad] lists scratchpad windows (both hidden and shown).
 
@@ -578,9 +579,52 @@ scratchpad.window-height-percent = 75 # Default
 
 After that, a scratchpad window keeps the size and the position it had when it was hidden.
 
+Shown scratchpad windows are <<sticky-windows,sticky>> by default.
+That's a deliberate difference from i3 and sway, where scratchpad windows are sticky only if you configure it
+(e.g. `for_window [app_id="..."] move scratchpad, sticky enable`), because that's what most users do anyway.
+Use `sticky disable` to unpin a single window, or disable it for all scratchpad windows
+(then a shown scratchpad window stays on its workspace, and `scratchpad-show` brings it to the focused workspace):
+
+[source,toml]
+----
+scratchpad.sticky = true # Default
+----
+
 Scratchpad windows survive `reload-config`.
 Scratchpad windows are lost on AeroSpace restart (they are restored as regular windows),
 and when AeroSpace quits, all windows (including hidden scratchpad windows) are moved back to the screen.
+
+[#sticky-windows]
+=== Sticky windows
+
+A sticky floating window is "pinned" to its monitor: it stays on the screen when you switch workspaces on that monitor.
+It's modeled after https://i3wm.org/docs/userguide.html#_sticky_floating_windows[i3's sticky floating windows].
+
+* xref:commands.adoc#sticky[sticky enable|disable|toggle] (i3: `sticky enable|disable|toggle`) changes the flag of the focused window.
+* Whenever another workspace becomes visible on a monitor (no matter how: `workspace`, `workspace-back-and-forth`,
+`summon-workspace`, `move-workspace-to-monitor`, focusing a window on another workspace, `cmd-tab`, clicking the monitor, etc.),
+the sticky windows of the previously visible workspace of that monitor are moved to the newly visible workspace.
+They keep their position and size. Sticky windows on other monitors don't move.
+* If the sticky window was focused, it stays focused (i3 behavior). Otherwise, the focus goes where it would go anyway.
+If the newly visible workspace is empty, the sticky window gets the focus (AeroSpace always focuses a window if there is one).
+* Only floating windows are effectively sticky.
+The flag is remembered for tiling windows, but it takes effect only once the window is floating.
+* A sticky window can't be moved to another workspace on the same monitor (sway behavior),
+unless `move-node-to-workspace --focus-follows-window` is used.
+* Shown <<scratchpad,scratchpad>> windows are sticky by default (`scratchpad.sticky = true`).
+Scratchpad windows keep the flag when they are hidden.
+* `%{window-is-sticky}` shows the flag in `list-windows --format`.
+
+[source,toml]
+----
+[mode.main.binding]
+    alt-shift-s = 'sticky toggle'
+
+# A floating window that is always visible on its monitor
+[[on-window-detected]]
+if.app-id = 'com.apple.QuickTimePlayerX'
+run = ['layout floating', 'sticky enable']
+----
 
 [#emulation-of-virtual-workspaces]
 == Emulation of virtual workspaces

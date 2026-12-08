@@ -85,6 +85,9 @@ gaps.outer.right =      0
 # See: https://nikitabobko.github.io/AeroSpace/guide#scratchpad
 scratchpad.window-width-percent = 50
 scratchpad.window-height-percent = 75
+# Windows shown with 'scratchpad-show' are sticky: they follow you when you switch workspaces on their monitor
+# (i3/sway 'sticky enable'). Use 'sticky disable' to unpin a single window
+scratchpad.sticky = true
 
 # HydroSpace: i3/sway-style window decorations: borders, title bars, and tab/stack bars for accordions.
 # Disabled by default. See: https://nikitabobko.github.io/AeroSpace/guide#decorations
@@ -239,8 +242,9 @@ scratchpad.window-height-percent = 75
     f = ['layout floating tiling', 'mode main'] # Toggle between floating and tiling layout
     backspace = ['close-all-windows-but-current', 'mode main']
 
-    # sticky is not yet supported https://github.com/nikitabobko/AeroSpace/issues/2
-    #s = ['layout sticky tiling', 'mode main']
+    # HydroSpace: toggle the sticky flag of the floating window (i3 'sticky toggle')
+    # See: https://nikitabobko.github.io/AeroSpace/commands#sticky
+    s = ['sticky toggle', 'mode main']
 
     alt-shift-h = ['join-with left', 'mode main']
     alt-shift-j = ['join-with down', 'mode main']
