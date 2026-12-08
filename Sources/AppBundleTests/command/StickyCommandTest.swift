@@ -343,6 +343,7 @@ struct StickyCommandTest {
 private struct StickyTestMonitorInfo: MonitorInfo {
     let monitorAppKitNsScreenScreensId: Int
     let name: String
+    var displayId: UInt32? { UInt32(monitorAppKitNsScreenScreensId) }
     let rect: Rect
     var visibleRect: Rect { rect }
     var width: CGFloat { rect.width }
