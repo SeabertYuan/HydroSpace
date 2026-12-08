@@ -8,14 +8,23 @@ let signposter = OSSignposter(subsystem: aeroSpaceAppId, category: .pointsOfInte
 let myPid = NSRunningApplication.current.processIdentifier
 let lockScreenAppBundleId = "com.apple.loginwindow"
 
+@MainActor private var terminationSignalSources: [any DispatchSourceSignal] = []
+
+/// Run the termination handler (persist the layout, move hidden windows back on screen) before exiting on `_signal`.
+/// The signal is delivered to a dispatch source on the main queue instead of a signal handler, so that the handler
+/// doesn't have to be async-signal-safe
+@MainActor
 func interceptTermination(_ _signal: Int32) {
-    signal(_signal, { (signal: Int32) in
-        check(Thread.current.isMainThread)
-        Task.startUnstructured { @MainActor in
+    signal(_signal, SIG_IGN) // Otherwise, the default action (terminate) wins over the dispatch source
+    let source = DispatchSource.makeSignalSource(signal: _signal, queue: .main)
+    source.setEventHandler {
+        MainActor.assumeIsolated {
             terminationHandler?.beforeTermination()
-            exit(signal)
         }
-    } as sig_t)
+        exit(_signal)
+    }
+    source.resume()
+    terminationSignalSources.append(source)
 }
 
 @MainActor
@@ -26,16 +35,26 @@ func initTerminationHandler() {
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
     func beforeTermination() {
+        var rects: [OpaqueWindowId: Rect] = [:]
+        for window in MacWindow.allWindowsMap.values {
+            rects[window.windowId] = window.macApp.getAxRectForTermination(window.windowId)
+        }
+        // HydroSpace: save the layout before the windows are moved. Not if we die because of a bug: the tree may be
+        // inconsistent, and restoring it could crash again. Then, the last periodic save is used
+        if !isTerminatingBecauseOfFatalError {
+            saveLayoutOnTermination(floatingRects: rects)
+        }
         // Make all windows fullscreen before Quit
         for window in MacWindow.allWindowsMap.values {
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
             // that's why it's not allowed to use `.parent` call in here
-            let monitor = window.macApp.getAxRectForTermination(window.windowId)?.center.monitorApproximation ?? mainMonitorInfo
+            let monitor = rects[window.windowId]?.center.monitorApproximation ?? mainMonitorInfo
             let monitorVisibleRect = monitor.visibleRect
             let windowSize = window.lastFloatingSize ?? CGSize(width: monitorVisibleRect.width, height: monitorVisibleRect.height)
+            // Center the window on its monitor (not on the main monitor)
             let point = Point(
-                x: (monitorVisibleRect.width - windowSize.width) / 2,
-                y: (monitorVisibleRect.height - windowSize.height) / 2,
+                x: monitorVisibleRect.topLeftX + (monitorVisibleRect.width - windowSize.width) / 2,
+                y: monitorVisibleRect.topLeftY + (monitorVisibleRect.height - windowSize.height) / 2,
             )
             window.macApp.setAxFrameForTermination(window.windowId, point, windowSize)
         }

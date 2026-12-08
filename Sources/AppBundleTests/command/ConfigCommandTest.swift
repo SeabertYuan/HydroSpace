@@ -72,10 +72,9 @@ struct ConfigCommandTest {
         let result = await parseCommand("config --all-keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
-        // Single mode + single binding => dict iteration order doesn't affect the output.
         assertEquals(
             result.stdout,
-            [".\nmode\nmode.main\nmode.main.binding\nmode.main.binding.alt-h"],
+            [".\nmode\nmode.main\nmode.main.binding\nmode.main.binding.alt-h\npersist-layout"],
         )
     }
 
@@ -94,12 +93,15 @@ struct ConfigCommandTest {
         let result = await parseCommand("config --get . --keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
-        assertEquals(result.stdout, ["mode"])
+        assertEquals(result.stdout, ["mode\npersist-layout"])
     }
 
     @Test func testGetRoot_json() async {
         config.modes = ["main": Mode(bindings: [:])]
-        let expectedMap: ConfigMapValue = .map(["mode": .map(["main": .map(["binding": .map([:])])])])
+        let expectedMap: ConfigMapValue = .map([
+            "mode": .map(["main": .map(["binding": .map([:])])]),
+            "persist-layout": .scalar(.bool(true)),
+        ])
         let expectedJson = JSONEncoder.aeroSpaceDefault.encodeToString(expectedMap)
 
         let result = await parseCommand("config --get . --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -112,13 +114,21 @@ struct ConfigCommandTest {
         config.modes = ["main": Mode(bindings: [:])]
         // --keys converts the map into an array of string-scalar keys, which is then JSON-encoded.
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString(
-            ConfigMapValue.array([.scalar(.string("mode"))]),
+            ConfigMapValue.array([.scalar(.string("mode")), .scalar(.string("persist-layout"))]),
         )
 
         let result = await parseCommand("config --get . --keys --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
         assertEquals(result.stdout, [expected])
+    }
+
+    @Test func testGetPersistLayout() async {
+        config.persistLayout = false
+        let result = await parseCommand("config --get persist-layout").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(result.exitCode.rawValue, 0)
+        assertEquals(result.stderr, [])
+        assertEquals(result.stdout, ["false"])
     }
 
     @Test func testGetMode_keys_sortedOutput() async {

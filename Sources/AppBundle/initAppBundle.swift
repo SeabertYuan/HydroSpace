@@ -5,6 +5,10 @@ import Foundation
 @MainActor public func initAppBundle() {
     Task.startUnstructured {
         initTerminationHandler()
+        // HydroSpace: quit gracefully on Ctrl-C, `kill`/`pkill` (hydrospace-restart) and a closed terminal in all builds
+        for signal in [SIGINT, SIGTERM, SIGHUP] {
+            interceptTermination(signal)
+        }
         unsafe _isCli = false
         unsafe _isUnitTest = false
         initServerArgs()
@@ -13,8 +17,6 @@ import Foundation
         // AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
         if isDebug {
             await toggleReleaseServerIfDebug(.off)
-            interceptTermination(SIGINT)
-            interceptTermination(SIGKILL)
         }
 
         await bootstrapConfig_nonCancellable()
@@ -28,6 +30,9 @@ import Foundation
                 .min()?
                 .focusWorkspace()
         }
+        // HydroSpace: restore the layout saved before the restart. See dev-docs/hydrospace-persist-layout.md
+        pendingLayoutRestore = loadPersistedLayoutForRestore()
+        restorePersistedVisibleWorkspaces()
         await runHeavyCompleteRefreshSession(
             .startup,
             // It's important for the first initialization to be non cancellable
@@ -36,7 +41,10 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            smartLayoutAtStartup()
+            if !finishStartupLayoutRestore() {
+                smartLayoutAtStartup()
+            }
+            enableLayoutSaving()
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
     }

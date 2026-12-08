@@ -626,6 +626,36 @@ if.app-id = 'com.apple.QuickTimePlayerX'
 run = ['layout floating', 'sticky enable']
 ----
 
+[#persist-layout]
+=== Restarting HydroSpace (persist-layout)
+
+HydroSpace keeps the window tree when it restarts, like i3 `restart`:
+workspaces and the monitors they're on, the visible and focused workspaces, the layout of the tiling containers
+(layouts, orientations, sizes), floating windows with their position and size, <<scratchpad,scratchpad>> windows,
+<<sticky-windows,sticky>> flags, `fullscreen` windows, and the most recently used windows.
+
+* The layout is saved when HydroSpace quits (the *Quit* menu item, or `SIGTERM`, `SIGINT`, `SIGHUP`, e.g. `pkill AeroSpace`),
+and 1 second after every change of the tree, so that it survives a crash.
+* Only windows that stay open while HydroSpace restarts are restored.
+Windows aren't restored after a reboot, or if their app was relaunched (windows are matched by their app process and window id).
+Windows that appear while HydroSpace is down are detected as new windows.
+* Restored windows don't run <<on-window-detected-callback,`on-window-detected`>> callbacks:
+they keep the state they had, including your changes after the callbacks ran.
+New windows run them as usual (`during-aerospace-startup` matches only new windows).
+`after-startup-command` runs after the restore.
+* If a monitor is gone, its workspaces go to the main monitor.
+* Windows of invisible workspaces are briefly shown while HydroSpace restarts:
+HydroSpace moves all windows back on screen when it quits, so that they aren't stuck in the corner if it doesn't start again.
+
+The layout is stored in `~/Library/Application Support/HydroSpace/layout.json`.
+At startup, the file is renamed to `layout.restoring.json`, so that a broken file can't make HydroSpace crash twice.
+Set `persist-layout = false` to disable saving and restoring.
+
+[source,toml]
+----
+persist-layout = true # default
+----
+
 [#emulation-of-virtual-workspaces]
 == Emulation of virtual workspaces
 

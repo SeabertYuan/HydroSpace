@@ -78,7 +78,8 @@ layout, it's never hidden in the corner (no flicker).
 ## Persistence
 
 `FrozenWorld.stickyOverrides` (closedWindowsCache) stores the explicit flags of all windows (incl. hidden scratchpad
-windows) and restores them after the lock screen. Not persisted across HydroSpace restarts.
+windows) and restores them after the lock screen. Persist-layout saves `FrozenWindow.stickyOverride` to disk and
+restores it after a HydroSpace restart (see `dev-docs/hydrospace-persist-layout.md`).
 
 ## Tests
 

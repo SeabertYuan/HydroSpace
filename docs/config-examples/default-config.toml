@@ -17,6 +17,12 @@ start-at-login = false
 # After setting this to true, reload once manually to start the auto-reloading
 auto-reload-config = false
 
+# HydroSpace: keep the window tree (workspaces, layouts, floating windows, scratchpad, sticky windows) across
+# HydroSpace restarts, like i3 'restart'. Only windows that stay open while HydroSpace restarts are restored
+# (not after a reboot or an app relaunch).
+# See: https://nikitabobko.github.io/AeroSpace/guide#persist-layout
+persist-layout = true
+
 # Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true

@@ -9,31 +9,65 @@ import Common
 /// so that once the screen is unlocked, AeroSpace could restore windows to where they were
 @MainActor private var closedWindowsCache = FrozenWorld(monitors: [], windowIds: [])
 
-struct FrozenMonitor: Sendable {
+struct FrozenMonitor: Sendable, Equatable {
     let visibleWorkspace: String
     let topLeftCorner: Point
     let workspaces: [FrozenWorkspace]
+    // HydroSpace: persist-layout matches monitors by the display id first
+    var displayId: UInt32? = nil
+    var name: String? = nil
 
-    @MainActor init(_ monitor: Monitor) {
+    @MainActor init(_ monitor: Monitor, floatingRects: [OpaqueWindowId: Rect] = [:]) {
         self.topLeftCorner = monitor.info.rect.topLeftCorner
-        self.workspaces = monitor.getWorkspacesContainerOrCreate().children.map { FrozenWorkspace($0 as! Workspace) }
+        self.workspaces = monitor.getWorkspacesContainerOrCreate().children.map { FrozenWorkspace($0 as! Workspace, floatingRects: floatingRects) }
         self.visibleWorkspace = monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor).name
+        self.displayId = monitor.info.displayId
+        self.name = monitor.info.name
+    }
+
+    init(visibleWorkspace: String, topLeftCorner: Point, workspaces: [FrozenWorkspace], displayId: UInt32?, name: String?) {
+        self.visibleWorkspace = visibleWorkspace
+        self.topLeftCorner = topLeftCorner
+        self.workspaces = workspaces
+        self.displayId = displayId
+        self.name = name
     }
 }
 
-struct FrozenWorkspace: Sendable {
+struct FrozenWorkspace: Sendable, Equatable {
     let name: String
     let rootTilingNode: FrozenContainer
     let floatingWindows: [FrozenWindow]
-    let macosUnconventionalWindows: [FrozenWindow]
+    let macosHiddenAppWindows: [FrozenWindow]
+    let macosFullscreenWindows: [FrozenWindow]
+    /// HydroSpace: all windows of the workspace, the most recently used first. See ``mruOrderedWindowIds(_:)``
+    var mru: [OpaqueWindowId] = []
 
-    @MainActor init(_ workspace: Workspace) {
+    var macosUnconventionalWindows: [FrozenWindow] { macosHiddenAppWindows + macosFullscreenWindows }
+
+    @MainActor init(_ workspace: Workspace, floatingRects: [OpaqueWindowId: Rect] = [:]) {
         name = workspace.name
-        rootTilingNode = FrozenContainer(workspace.rootTilingContainer)
-        floatingWindows = workspace.floatingWindows.map(FrozenWindow.init)
-        macosUnconventionalWindows =
-            workspace.macOsNativeHiddenAppsWindowsContainer.children.map { FrozenWindow($0 as! Window) } +
-            workspace.macOsNativeFullscreenWindowsContainer.children.map { FrozenWindow($0 as! Window) }
+        rootTilingNode = FrozenContainer(workspace.rootTilingContainer, floatingRects: floatingRects)
+        floatingWindows = workspace.floatingWindows.map { FrozenWindow($0, floatingRects: floatingRects) }
+        macosHiddenAppWindows = workspace.macOsNativeHiddenAppsWindowsContainer.children.map { FrozenWindow($0 as! Window) }
+        macosFullscreenWindows = workspace.macOsNativeFullscreenWindowsContainer.children.map { FrozenWindow($0 as! Window) }
+        mru = mruOrderedWindowIds(workspace)
+    }
+
+    init(
+        name: String,
+        rootTilingNode: FrozenContainer,
+        floatingWindows: [FrozenWindow],
+        macosHiddenAppWindows: [FrozenWindow],
+        macosFullscreenWindows: [FrozenWindow],
+        mru: [OpaqueWindowId],
+    ) {
+        self.name = name
+        self.rootTilingNode = rootTilingNode
+        self.floatingWindows = floatingWindows
+        self.macosHiddenAppWindows = macosHiddenAppWindows
+        self.macosFullscreenWindows = macosFullscreenWindows
+        self.mru = mru
     }
 }
 
@@ -44,7 +78,7 @@ struct FrozenWorkspace: Sendable {
         return // already cached
     }
     closedWindowsCache = FrozenWorld(
-        monitors: Monitor.all.map(FrozenMonitor.init),
+        monitors: Monitor.all.map { FrozenMonitor($0) },
         windowIds: allWindowIds,
         scratchpadWindows: allScratchpadWindows.compactMap { window in
             window.scratchpadState.map { FrozenScratchpadWindow(id: window.windowId, state: $0, isHidden: window.isHiddenInScratchpad) }
