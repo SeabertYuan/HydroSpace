@@ -165,6 +165,7 @@ private func layoutWorkspaces() async throws {
     }
     let monitors = globalUnsortedMonitorInfos
     gcMonitors(monitors) // Layout must use the actual monitor rects. Commands (light sessions) don't call gcMonitors
+    if monitors.isEmpty { return } // Display reconfiguration is in progress. There will be another refresh
     var monitorToOptimalHideCorner: [Point: OptimalHideCorner] = [:]
     for monitor in monitors {
         let xOff = monitor.width * 0.1
