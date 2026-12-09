@@ -2,22 +2,23 @@
 cd "$(dirname "$0")/.."
 source ./script/setup.sh
 source ./versions.sh
+source ./script/app-names.sh
 
 expected_layout=$(cat <<EOF
-.release/AeroSpace.app
-.release/AeroSpace.app/Contents
-.release/AeroSpace.app/Contents/_CodeSignature
-.release/AeroSpace.app/Contents/_CodeSignature/CodeResources
-.release/AeroSpace.app/Contents/MacOS
-.release/AeroSpace.app/Contents/MacOS/AeroSpace
-.release/AeroSpace.app/Contents/Resources
-.release/AeroSpace.app/Contents/Resources/default-config.toml
-.release/AeroSpace.app/Contents/Resources/AppIcon.icns
-.release/AeroSpace.app/Contents/Resources/Assets.car
-.release/AeroSpace.app/Contents/Frameworks
-.release/AeroSpace.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
-.release/AeroSpace.app/Contents/Info.plist
-.release/AeroSpace.app/Contents/PkgInfo
+.release/$APP_NAME.app
+.release/$APP_NAME.app/Contents
+.release/$APP_NAME.app/Contents/_CodeSignature
+.release/$APP_NAME.app/Contents/_CodeSignature/CodeResources
+.release/$APP_NAME.app/Contents/MacOS
+.release/$APP_NAME.app/Contents/MacOS/$APP_NAME
+.release/$APP_NAME.app/Contents/Resources
+.release/$APP_NAME.app/Contents/Resources/default-config.toml
+.release/$APP_NAME.app/Contents/Resources/AppIcon.icns
+.release/$APP_NAME.app/Contents/Resources/Assets.car
+.release/$APP_NAME.app/Contents/Frameworks
+.release/$APP_NAME.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
+.release/$APP_NAME.app/Contents/Info.plist
+.release/$APP_NAME.app/Contents/PkgInfo
 EOF
 )
 
@@ -30,7 +31,7 @@ check-equals() {
     fi
 }
 
-check-equals ".release/AeroSpace.app layout" "$expected_layout" "$(find .release/AeroSpace.app)"
+check-equals ".release/$APP_NAME.app layout" "$expected_layout" "$(find ".release/$APP_NAME.app")"
 
 check-universal-binary() {
     if ! file "$1" | grep --fixed-string -q "Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64"; then
@@ -85,7 +86,7 @@ expected_app_rpaths=$(cat <<EOF
 @executable_path/../Frameworks
 EOF
 )
-check-rpaths .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_rpaths"
+check-rpaths ".release/$APP_NAME.app/Contents/MacOS/$APP_NAME" "$expected_app_rpaths"
 
 expected_cli_rpaths=$(cat <<EOF
 /usr/lib/swift
@@ -111,7 +112,7 @@ expected_app_dylibs=$(cat <<EOF
 	@rpath/libswiftCompatibilitySpan.dylib
 EOF
 )
-check-dylibs .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_dylibs"
+check-dylibs ".release/$APP_NAME.app/Contents/MacOS/$APP_NAME" "$expected_app_dylibs"
 
 expected_cli_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
@@ -123,14 +124,14 @@ EOF
 )
 check-dylibs .release/aerospace "$expected_cli_dylibs"
 
-check-universal-binary .release/AeroSpace.app/Contents/MacOS/AeroSpace
+check-universal-binary ".release/$APP_NAME.app/Contents/MacOS/$APP_NAME"
 check-universal-binary .release/aerospace
 
-check-deployment-target .release/AeroSpace.app/Contents/MacOS/AeroSpace
+check-deployment-target ".release/$APP_NAME.app/Contents/MacOS/$APP_NAME"
 check-deployment-target .release/aerospace
 
-codesign -v .release/AeroSpace.app
+codesign -v ".release/$APP_NAME.app"
 codesign -v .release/aerospace
 
-check-contains-hash .release/AeroSpace.app/Contents/MacOS/AeroSpace
+check-contains-hash ".release/$APP_NAME.app/Contents/MacOS/$APP_NAME"
 check-contains-hash .release/aerospace

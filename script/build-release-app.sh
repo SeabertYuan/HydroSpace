@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")/.."
 source ./script/setup.sh
+source ./script/app-names.sh
 
 build_info_file='' # mandatory
 build_version="0.0.0-SNAPSHOT"
@@ -32,4 +33,4 @@ cd ./xcode
         MACOSX_DEPLOYMENT_TARGET="${MACOS_MIN_DEPLOYMENT_TARGET}.0"
 cd -
 
-cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/AeroSpace.app" .release
+cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/$APP_NAME.app" .release
