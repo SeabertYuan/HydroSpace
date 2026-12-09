@@ -38,12 +38,13 @@ targets:
         product: AppBundle
     settings:
       configs:
+        # HydroSpace: own bundle ids. Keep in sync with Sources/Common/appMetadata.swift and script/app-names.sh
         Debug:
-          PRODUCT_NAME: AeroSpace-Debug
-          PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace.debug
+          PRODUCT_NAME: HydroSpace-Debug
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.seabertyuan.hydrospace.debug
         Release:
-          PRODUCT_NAME: AeroSpace
-          PRODUCT_BUNDLE_IDENTIFIER: bobko.aerospace
+          PRODUCT_NAME: HydroSpace
+          PRODUCT_BUNDLE_IDENTIFIER: io.github.seabertyuan.hydrospace
           SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
           GCC_TREAT_WARNINGS_AS_ERRORS: YES
           OTHER_LDFLAGS: $(inherited) $(AEROSPACE_BUILD_INFO_LDFLAGS)
