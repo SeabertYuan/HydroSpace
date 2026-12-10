@@ -1,0 +1,164 @@
+# HydroSpace: build, sign and publish a release. See dev-docs/hydrospace-nix-release.md
+#
+# - `git push origin hydrospace-v0.1.0`  → GitHub release hydrospace-v0.1.0 + a PR that bumps nix/release.json
+# - `gh workflow run release.yml --ref <branch> -f version=0.1.0-rc.1 -f mode=artifact`
+#     → dry run: the signed zip is only uploaded as a workflow artifact
+# - `... -f mode=prerelease` → GitHub prerelease, without the flake bump (to test the Nix package against a real URL)
+name: release
+
+on:
+  push:
+    tags:
+      - 'hydrospace-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without the "hydrospace-v" prefix, e.g. 0.1.0-rc.1'
+        required: true
+      mode:
+        description: 'artifact = dry run, prerelease = publish a GitHub prerelease'
+        type: choice
+        options: [artifact, prerelease]
+        default: artifact
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  AEROSPACE_VERBOSE_BUILD: 1
+  SWIFTPM_WARNINGS_AS_ERRORS: 1
+  CODESIGN_IDENTITY: HydroSpace Code Signing
+
+jobs:
+  release:
+    name: build, sign, publish
+    runs-on: xcode-27
+    environment: release # The signing secrets are only available to hydrospace-v* tags and main
+    permissions:
+      contents: write # gh release create
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      zip-hash: ${{ steps.pack.outputs.zip-hash }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # git describe (upstream base in the release notes)
+      - run: ./.github/gh-actions-runner-xcode-select.sh
+      - run: brew install bash fish
+      - run: HOMEBREW_DISABLE_LOAD_FORMULA=1 brew update # Needed for swiftly :(
+      - run: brew install swiftly
+      - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
+      - run: swiftly run swift --version
+
+      - name: Version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if test "$EVENT_NAME" = push; then version="${REF_NAME#hydrospace-v}"; else version="$INPUT_VERSION"; fi
+          if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<< "$version"; then
+            echo "'$version' is not a semver version" > /dev/stderr; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Import the signing certificate into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.HYDROSPACE_SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.HYDROSPACE_SIGNING_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/hydrospace-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 24)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          base64 --decode <<< "$P12_BASE64" > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          # Allow codesign to use the key without a UI prompt
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$keychain"
+
+      - name: './build-release.sh'
+        run: ./build-release.sh --build-version "${{ steps.version.outputs.version }}" --codesign-identity "$CODESIGN_IDENTITY"
+      - run: ./script/check-designated-requirement.sh
+      - run: cat ./.release/build-cli.log
+        if: ${{ always() }}
+      - run: cat ./.release/build-app.log
+        if: ${{ always() }}
+
+      - name: Pack
+        id: pack
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          zip=".release/HydroSpace-v$VERSION.zip"
+          (cd .release && shasum -a 256 "HydroSpace-v$VERSION.zip" > "HydroSpace-v$VERSION.zip.sha256")
+          cat "$zip.sha256"
+          # SRI hash of the zip for fetchurl in nix/package.nix
+          echo "zip-hash=sha256-$(openssl dgst -sha256 -binary "$zip" | base64)" >> "$GITHUB_OUTPUT"
+          upstream_base="$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || echo unknown)"
+          printf "HydroSpace v%s, based on AeroSpace %s.\n\nDesignated requirement: \`%s\`\n" \
+            "$VERSION" "$upstream_base" "$(cat script/designated-requirement.txt)" > .release/notes.md
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: HydroSpace-v${{ steps.version.outputs.version }}
+          path: |
+            .release/HydroSpace-v${{ steps.version.outputs.version }}.zip
+            .release/HydroSpace-v${{ steps.version.outputs.version }}.zip.sha256
+            .release/notes.md
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: ${{ github.event_name == 'push' || inputs.mode == 'prerelease' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ github.event_name == 'push' && 'false' || 'true' }}
+        run: |
+          flags=()
+          if test "$PRERELEASE" = true; then flags+=(--prerelease --target "$GITHUB_SHA"); fi
+          gh release create "hydrospace-v$VERSION" \
+            ".release/HydroSpace-v$VERSION.zip" ".release/HydroSpace-v$VERSION.zip.sha256" \
+            --title "HydroSpace v$VERSION" --notes-file .release/notes.md --generate-notes "${flags[@]}"
+
+      - name: Delete the temporary keychain
+        if: ${{ always() }}
+        run: security delete-keychain "$RUNNER_TEMP/hydrospace-signing.keychain-db" || true
+
+  bump-flake:
+    name: bump nix/release.json
+    needs: release
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the branch
+      pull-requests: write # gh pr create
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+      - name: Open the bump PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          HASH: ${{ needs.release.outputs.zip-hash }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/hydrospace-v$VERSION/HydroSpace-v$VERSION.zip"
+          jq -n --arg version "$VERSION" --arg url "$url" --arg hash "$HASH" \
+            '{version: $version, url: $url, hash: $hash}' > nix/release.json
+          branch="release/bump-hydrospace-v$VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -am "nix: bump HydroSpace to v$VERSION"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "nix: bump HydroSpace to v$VERSION" \
+            --body "Points the flake (\`nix/release.json\`) to the release [hydrospace-v$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/hydrospace-v$VERSION). Generated by the release workflow."

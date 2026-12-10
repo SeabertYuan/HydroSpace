@@ -1,0 +1,25 @@
+# HydroSpace: cheap evaluation checks of the Nix flake (package, Home Manager module). See dev-docs/hydrospace-nix-release.md
+# Linux is enough: the checks are evaluation-only (nothing is built for aarch64-darwin)
+name: nix-check
+
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'nix/**'
+      - '.github/workflows/nix-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nix-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.0
+      - run: nix flake check --all-systems --no-build
+      - run: nix run nixpkgs#nixfmt -- --check flake.nix nix/*.nix
