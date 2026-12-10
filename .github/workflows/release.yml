@@ -10,6 +10,8 @@ on:
   push:
     tags:
       - 'hydrospace-v*'
+    branches:
+      - 'feature/nix-release' # TEMPORARY: dry run before the workflow is on main. Removed before merging
   workflow_dispatch:
     inputs:
       version:
