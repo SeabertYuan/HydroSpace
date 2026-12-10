@@ -10,5 +10,8 @@ CLI_NAME=hydrospace # The SwiftPM product is still called `aerospace`. It's rena
 # Replaces `aerospace` command invocations with `hydrospace` in shell completion grammar and man pages.
 # Doesn't touch config paths (.aerospace.toml, aerospace/aerospace.toml) or bundle ids (bobko.aerospace)
 rename-cli-in-text() {
-    sed -E "s/(^|[^./[:alnum:]_-])aerospace([^./[:alnum:]_]|$)/\1$CLI_NAME\2/g; s/(^|[^./[:alnum:]_-])aerospace([^./[:alnum:]_]|$)/\1$CLI_NAME\2/g"
+    # The expression is applied twice, because adjacent matches share a char ("aerospace aerospace")
+    # \f[BIRP] is a font switch in man pages: \fBaerospace\fP
+    local expr="s/(^|[^./[:alnum:]_-]|\\\\f[BIRP])aerospace([^./[:alnum:]_]|$)/\\1$CLI_NAME\\2/g"
+    sed -E "$expr; $expr"
 }

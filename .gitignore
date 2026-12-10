@@ -13,3 +13,10 @@
 # XCode User settings
 xcuserdata/
 xcshareddata/
+
+# HydroSpace: `nix build` output links
+/result
+/result-*
+# HydroSpace: never commit code signing key material. See dev-docs/hydrospace-nix-release.md
+*.p12
+*.key
