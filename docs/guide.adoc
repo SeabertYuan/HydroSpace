@@ -10,6 +10,25 @@ You can skip parts that are obvious.
 [#installation]
 == Installation
 
+[#hydrospace-nix-installation]
+=== HydroSpace: Nix / Home Manager installation (Apple Silicon)
+
+HydroSpace is released as a signed `HydroSpace.app` + `hydrospace` CLI on https://github.com/SeabertYuan/HydroSpace/releases[GitHub releases].
+The flake `github:SeabertYuan/HydroSpace` provides the package (`packages.aarch64-darwin.default`) and the Home Manager module `homeModules.default`:
+
+[source,nix]
+----
+programs.hydrospace = {
+  enable = true;
+  launchd.enable = true; # Start HydroSpace at login. Use it instead of `start-at-login = true`
+  # settings = { ... }; # Optional. Writes ~/.config/hydrospace/hydrospace.toml. `{ }` (default) writes nothing
+};
+----
+
+Grant the Accessibility permission once. It's kept across updates, because every release is signed with the same certificate.
+`start-at-login = true` is ignored when HydroSpace is installed by Nix (the login item would point to a Nix store path).
+See https://github.com/SeabertYuan/HydroSpace/blob/main/dev-docs/hydrospace-nix-release.md[the design note] for details.
+
 [#homebrew-installation]
 === Homebrew installation (Preferred)
 
@@ -1068,8 +1087,8 @@ AeroSpace listens on a Unix-domain stream socket:
 
 [source]
 ----
-/tmp/bobko.aerospace-${USER}.sock        # AeroSpace.app (release builds)
-/tmp/bobko.aerospace.debug-${USER}.sock  # AeroSpace-Debug.app (debug builds only)
+/tmp/io.github.seabertyuan.hydrospace-${USER}.sock        # HydroSpace.app (release builds)
+/tmp/io.github.seabertyuan.hydrospace.debug-${USER}.sock  # HydroSpace-Debug (debug builds only)
 ----
 
 `${USER}` is the result of `NSUserName()` in Swift (typically equivalent to `$USER` / `id -un` / `whoami` in shell).

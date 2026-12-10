@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")"
 source ./script/setup.sh
+source ./script/app-names.sh
 
 build_version="0.0.0-SNAPSHOT"
 codesign_identity="aerospace-codesign-certificate"
@@ -67,22 +68,27 @@ set +m
 ### PACK ###
 ############
 
-mkdir -p ".release/AeroSpace-v$build_version/manpage" && cp .man/*.1 ".release/AeroSpace-v$build_version/manpage"
-cp -r ./legal ".release/AeroSpace-v$build_version/legal"
-cp -r .shell-completion ".release/AeroSpace-v$build_version/shell-completion"
+zip_root_dir="$APP_NAME-v$build_version"
+mkdir -p ".release/$zip_root_dir/manpage"
+for man in .man/*.1; do # HydroSpace: aerospace-foo.1 -> hydrospace-foo.1
+    man_name=$(basename "$man")
+    rename-cli-in-text < "$man" > ".release/$zip_root_dir/manpage/${man_name/#aerospace/$CLI_NAME}"
+done
+cp -r ./legal ".release/$zip_root_dir/legal"
+cp -r .shell-completion ".release/$zip_root_dir/shell-completion"
 cd .release
-    mkdir -p "AeroSpace-v$build_version/bin" && cp -r aerospace "AeroSpace-v$build_version/bin"
-    cp -r AeroSpace.app "AeroSpace-v$build_version"
-    zip -r "AeroSpace-v$build_version.zip" "AeroSpace-v$build_version"
+    mkdir -p "$zip_root_dir/bin" && cp -r aerospace "$zip_root_dir/bin/$CLI_NAME"
+    cp -r "$APP_NAME.app" "$zip_root_dir"
+    zip -r -y "$zip_root_dir.zip" "$zip_root_dir"
 cd -
 
 #################
 ### Brew Cask ###
 #################
-for cask_name in aerospace aerospace-dev; do
+for cask_name in hydrospace hydrospace-dev; do
     ./script/build-brew-cask.sh \
         --cask-name "$cask_name" \
-        --zip-uri ".release/AeroSpace-v$build_version.zip" \
+        --zip-uri ".release/$zip_root_dir.zip" \
         --build-version "$build_version"
 done
 
