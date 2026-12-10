@@ -4,6 +4,14 @@
 let
   inherit (pkgs) lib;
 
+  # `generate` returns the attrs instead of a file: reading a generated file would be import-from-derivation, and the
+  # checks run on Linux without building anything
+  pkgsForTests = pkgs // {
+    formats = pkgs.formats // {
+      toml = args: pkgs.formats.toml args // { generate = _name: value: value; };
+    };
+  };
+
   stubPackage = pkgs.runCommand "hydrospace-stub" { meta.mainProgram = "hydrospace"; } "mkdir $out";
 
   hmStub =
@@ -52,7 +60,7 @@ let
       modules = [
         hmStub
         hmModule
-        { _module.args.pkgs = pkgs; }
+        { _module.args.pkgs = pkgsForTests; }
         {
           programs.hydrospace = {
             enable = true;
@@ -87,7 +95,7 @@ let
       modules = [
         hmStub
         hmModule
-        { _module.args.pkgs = pkgs; }
+        { _module.args.pkgs = pkgsForTests; }
         {
           programs.hydrospace = {
             enable = true;
@@ -114,8 +122,8 @@ let
     noKeepAlive = (agent noKeepAlive).KeepAlive == false;
     settingsWriteTheConfigFile =
       failedAssertions settings == [ ]
-      && lib.hasInfix "start-at-login = false" (builtins.readFile (configFile settings).source)
-      && lib.hasInfix "horizontal = 8" (builtins.readFile (configFile settings).source);
+      && (configFile settings).source.start-at-login == false
+      && (configFile settings).source.gaps.inner.horizontal == 8;
     startAtLoginWithoutLaunchdFails = lib.length (failedAssertions startAtLoginWithoutLaunchd) == 1;
     settingsWithoutDotfileIsOk =
       failedAssertions settingsOnly == [ ] && configFile settingsOnly != null;
