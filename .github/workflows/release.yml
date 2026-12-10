@@ -10,8 +10,6 @@ on:
   push:
     tags:
       - 'hydrospace-v*'
-    branches:
-      - 'feature/nix-release' # TEMPORARY: dry run before the workflow is on main. Removed before merging
   workflow_dispatch:
     inputs:
       version:
@@ -107,6 +105,8 @@ jobs:
           cat "$zip.sha256"
           # SRI hash of the zip for fetchurl in nix/package.nix
           echo "zip-hash=sha256-$(openssl dgst -sha256 -binary "$zip" | base64)" >> "$GITHUB_OUTPUT"
+          # The fork has no upstream tags. Fetch them into this clone only
+          git fetch --quiet --no-tags https://github.com/nikitabobko/AeroSpace.git '+refs/tags/v*:refs/tags/v*' || true
           upstream_base="$(git describe --tags --abbrev=0 --match 'v*' 2> /dev/null || echo unknown)"
           printf "HydroSpace v%s, based on AeroSpace %s.\n\nDesignated requirement: \`%s\`\n" \
             "$VERSION" "$upstream_base" "$(cat script/designated-requirement.txt)" > .release/notes.md
