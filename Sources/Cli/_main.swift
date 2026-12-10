@@ -39,7 +39,7 @@ struct Main {
             }
             print(
                 """
-                aerospace CLI client version: \(cliClientVersionAndHash)
+                \(aeroSpaceAppName) CLI client version: \(cliClientVersionAndHash)
                 \(aeroSpaceAppName).app server version: \(serverVersionAndHash ?? "Unknown. The server is not responding")
                 """,
             )
@@ -123,7 +123,7 @@ struct Main {
             eprint(
                 """
                 Warning: \(aeroSpaceAppName) client/server versions don't match
-                  - aerospace CLI client version: \(cliClientVersionAndHash)
+                  - \(aeroSpaceAppName) CLI client version: \(cliClientVersionAndHash)
                   - \(aeroSpaceAppName).app server version: \(ans.serverVersionAndHash)
                   Possible fixes:
                   - Restart \(aeroSpaceAppName).app (server restart is required after each update)
