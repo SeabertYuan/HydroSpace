@@ -104,6 +104,163 @@ struct ScratchpadCommandTest {
         assertEquals(try await window1.getAxRect(.cancellable).map(\.components), [10, 20, 300, 400])
     }
 
+    @Test(arguments: [Orientation.h, .v], [false, true])
+    func testHideRestoresNonFirstTabOrStack(orientation: Orientation, nested: Bool) async {
+        let workspace = Workspace.get(byName: name)
+        let root = workspace.rootTilingContainer
+        if nested { TestWindow.new(id: 5, parent: root) }
+        let container = nested
+            ? TilingContainer(parent: root, adaptiveWeight: 1, .v, .tiles, index: INDEX_BIND_LAST)
+            : root
+        container.layout = .accordion
+        container.changeOrientation(orientation)
+        TestWindow.new(id: 1, parent: container)
+        let active = TestWindow.new(id: 2, parent: container)
+        TestWindow.new(id: 3, parent: container)
+        TestWindow.new(id: 4, parent: scratchpadWindowsContainer)
+        assertTrue(active.focusWindow())
+
+        for hide in ["scratchpad-show", "scratchpad-show --window-id 4", "scratchpad-show --app-bundle-id \(testAppBundleId)"] {
+            assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+            assertEquals(globalFocus.windowOrNil?.windowId, 4)
+            assertEquals(await runScratchpadTestCmd(hide).exitCode.rawValue, 0)
+            assertEquals(globalFocus.windowOrNil, active)
+            assertEquals(container.mostRecentWindowRecursive, active)
+            assertEquals(globalFocus.workspace, workspace)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func testHideRestoresLastActiveAcrossFloatingAndTiling(floatingWasActive: Bool) async {
+        let workspace = Workspace.get(byName: name)
+        TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let tiling = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let floating = TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer)
+        TestWindow.new(id: 4, parent: scratchpadWindowsContainer)
+        let active = floatingWasActive ? floating : tiling
+        assertTrue(active.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, active)
+    }
+
+    @Test func testCriteriaHideDoesNotOverrideIntentionalFocus() async {
+        let workspace = Workspace.get(byName: name)
+        TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let active = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let next = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 4, parent: scratchpadWindowsContainer)
+        assertTrue(active.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertTrue(next.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show --window-id 4").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, next)
+
+        // Focusing an already shown scratchpad should remember the newly active window, not the original one.
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertTrue(active.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, active)
+    }
+
+    @Test(arguments: ["close", "move", "minimize", "dead", "invisible"])
+    func testHideFallsBackWhenPriorFocusIsNoLongerAvailable(change: String) async {
+        let workspace = Workspace.get(byName: name)
+        TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let fallback = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let prior = TestWindow.new(id: 3, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 4, parent: scratchpadWindowsContainer)
+        assertTrue(fallback.focusWindow())
+        assertTrue(prior.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        defer {
+            if prior.parent === macosMinimizedWindowsContainer { prior.unbindFromParent() }
+        }
+        switch change {
+            case "close": prior.closeAxWindow()
+            case "move": prior.bindAsFloatingWindow(to: Workspace.get(byName: "other"))
+            case "dead": prior.lifeStatus = .dead
+            case "invisible": prior.lifeStatus = .invisible
+            default: prior.bind(to: macosMinimizedWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+        }
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, fallback)
+        assertEquals(globalFocus.workspace, workspace)
+    }
+
+    @Test func testAppCriteriaHidesMultipleOverlaysBackToUnderlyingWindow() async {
+        let workspace = Workspace.get(byName: name)
+        TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let active = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer)
+        TestWindow.new(id: 4, parent: scratchpadWindowsContainer)
+        TestWindow.new(id: 5, parent: scratchpadWindowsContainer)
+        assertTrue(active.focusWindow())
+        let command = "scratchpad-show --app-bundle-id \(testAppBundleId)"
+        assertEquals(await runScratchpadTestCmd(command).exitCode.rawValue, 0)
+        assertEquals(workspace.floatingWindows.map(\.windowId), [3, 4, 5])
+        assertEquals(await runScratchpadTestCmd(command).exitCode.rawValue, 0)
+        assertEquals(workspace.floatingWindows.map(\.windowId), [3])
+        assertEquals(globalFocus.windowOrNil, active)
+    }
+
+    @Test func testShowRemembersActualFocusRatherThanLastBoundWindow() async {
+        let workspace = Workspace.get(byName: name)
+        let active = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        assertTrue(active.focusWindow())
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer) // Binding raises MRU but doesn't focus.
+        TestWindow.new(id: 3, parent: scratchpadWindowsContainer)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, active)
+    }
+
+    @Test func testHideOnEmptyWorkspace() async {
+        let workspace = Workspace.get(byName: name)
+        assertTrue(workspace.focusWorkspace())
+        TestWindow.new(id: 1, parent: scratchpadWindowsContainer)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertNil(globalFocus.windowOrNil)
+        assertEquals(globalFocus.workspace, workspace)
+    }
+
+    @Test func testStickyScratchpadRestoresEachWorkspacesOwnFocus() async {
+        let a = Workspace.get(byName: "a")
+        let b = Workspace.get(byName: "b")
+        TestWindow.new(id: 1, parent: a.rootTilingContainer)
+        let activeA = TestWindow.new(id: 2, parent: a.rootTilingContainer)
+        TestWindow.new(id: 3, parent: b.rootTilingContainer)
+        let activeB = TestWindow.new(id: 4, parent: b.rootTilingContainer)
+        TestWindow.new(id: 5, parent: b.floatingWindowsContainer)
+        TestWindow.new(id: 6, parent: scratchpadWindowsContainer)
+        assertTrue(activeB.focusWindow())
+        assertTrue(activeA.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("workspace b").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil?.windowId, 6)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, activeB)
+        assertEquals(globalFocus.workspace, b)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("workspace a").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, activeA)
+        assertEquals(globalFocus.workspace, a)
+    }
+
+    @Test func testMoveShownWindowToScratchpadKeepsNormalFallback() async {
+        let workspace = Workspace.get(byName: name)
+        let first = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let active = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 3, parent: scratchpadWindowsContainer)
+        assertTrue(active.focusWindow())
+        assertEquals(await runScratchpadTestCmd("scratchpad-show").exitCode.rawValue, 0)
+        assertEquals(await runScratchpadTestCmd("move-node-to-scratchpad").exitCode.rawValue, 0)
+        assertEquals(globalFocus.windowOrNil, first) // Only scratchpad-show's hide restores the underlying focus.
+    }
+
     @Test func testShowFocusesUnfocusedScratchpadWindow() async {
         let workspace = Workspace.get(byName: name)
         let window1 = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)

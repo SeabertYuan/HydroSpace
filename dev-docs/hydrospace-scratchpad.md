@@ -50,6 +50,12 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
      (see dev-docs/hydrospace-sticky.md), so the rule matters for windows on other monitors and for non-sticky windows
      (`sticky disable`, `scratchpad.sticky = false`)
   4. show the first hidden scratchpad window, focus; fail if the scratchpad is empty
+- Hiding with `scratchpad-show` restores the window that was active underneath the overlay, not the first DFS leaf.
+  `Workspace.focusBeforeScratchpad` is a weak, workspace-local return target, captured before showing/focusing a scratchpad
+  (and before sticky windows are pushed into a workspace). A stale/closed/moved/minimized/tombstone target is ignored;
+  fallback walks the existing tree MRU order, skipping empty branches and unavailable windows. Only hiding the currently
+  focused scratchpad restores focus, so criteria hides don't override intentional focus changes. Ordinary
+  `move-node-to-scratchpad` keeps its existing focus behavior.
 - `scratchpad-show --window-id <id>` / `--app-bundle-id <id>` - i3 `[criteria] scratchpad show`: for each matching scratchpad
   window (hidden or shown): if shown on the focused workspace -> hide, otherwise show on the focused workspace (moving it from
   another workspace if needed) and focus. `--window-id` is a criterion here and doesn't change the command's focus target.

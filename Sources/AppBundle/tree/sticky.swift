@@ -23,7 +23,12 @@ extension Window {
 @MainActor
 func pushStickyWindows(from prevVisibleWorkspace: Workspace, to newVisibleWorkspace: Workspace) {
     if prevVisibleWorkspace == newVisibleWorkspace { return }
-    for window in prevVisibleWorkspace.floatingWindows where window.isEffectivelySticky {
+    let stickyWindows = prevVisibleWorkspace.floatingWindows.filter(\.isEffectivelySticky)
+    // Save the destination's own focus before binding any sticky overlays raises its floating MRU branch.
+    if stickyWindows.contains(where: \.isShownScratchpadWindow) {
+        newVisibleWorkspace.focusBeforeScratchpad = newVisibleWorkspace.scratchpadFallbackFocus
+    }
+    for window in stickyWindows {
         window.bindAsFloatingWindow(to: newVisibleWorkspace)
     }
 }

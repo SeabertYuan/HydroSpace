@@ -43,7 +43,7 @@ extension Window {
 
 /// i3: `move scratchpad`
 @MainActor
-func moveWindowToScratchpad(_ window: Window, _ io: CmdIo) async -> BinaryExitCode {
+func moveWindowToScratchpad(_ window: Window, _ io: CmdIo, restoreFocus: Bool = false) async -> BinaryExitCode {
     switch window.windowParentCases {
         case .tilingContainer, .floatingWindowsContainer: break
         case .scratchpadWindowsContainer: return .succ // Already hidden in the scratchpad
@@ -57,15 +57,53 @@ func moveWindowToScratchpad(_ window: Window, _ io: CmdIo) async -> BinaryExitCo
     if !window.isBound { return .fail(io.err("Window \(window.windowId) was closed")) } // The window may die during the suspension point
     window.isFullscreen = false
     if window.scratchpadState == nil { window.scratchpadState = .fresh }
+    // Check focus after the AX suspension, immediately before unbinding. A criteria hide must not override a
+    // deliberate focus change (including one that happened while fetching the size).
+    let workspaceToRestore = restoreFocus && globalFocus.windowOrNil == window ? window.nodeWorkspace : nil
     window.bind(to: scratchpadWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+    if let workspace = workspaceToRestore {
+        let remembered = workspace.focusBeforeScratchpad.flatMap { $0.isAvailableForScratchpadReturn(on: workspace) ? $0 : nil }
+        _ = setFocus(to: LiveFocus(windowOrNil: remembered ?? workspace.scratchpadFallbackFocus, workspace: workspace))
+    }
     return .succ
+}
+
+extension Workspace {
+    /// Unlike mostRecentWindowRecursive, skip empty MRU branches (notably the floating container we just emptied)
+    /// rather than falling back to the first DFS leaf. Only scratchpad-show uses this fallback.
+    @MainActor var scratchpadFallbackFocus: Window? {
+        mruOrderedWindowIds(self).lazy.compactMap { Window.get(byId: $0) }.first { $0.isAvailableForScratchpadReturn(on: self) }
+    }
+
+    /// Capture before binding/focusing the overlay, since both operations raise its floating branch in the MRU tree.
+    @MainActor func rememberFocusBeforeScratchpad(excluding window: Window) {
+        let prior = globalFocus.workspace == self ? globalFocus.windowOrNil : scratchpadFallbackFocus
+        if let prior, prior != window {
+            focusBeforeScratchpad = prior
+        }
+    }
+}
+
+extension Window {
+    fileprivate func isAvailableForScratchpadReturn(on workspace: Workspace) -> Bool {
+        nodeWorkspace == workspace && lifeStatus.isInhabited &&
+            (parent is TilingContainer || parent is FloatingWindowsContainer)
+    }
+}
+
+/// Focus a scratchpad already shown on this workspace, remembering any intentional focus change underneath it.
+@MainActor
+func focusShownScratchpadWindow(_ window: Window, on workspace: Workspace) -> Bool {
+    workspace.rememberFocusBeforeScratchpad(excluding: window)
+    return window.focusWindow()
 }
 
 /// Shows the scratchpad window (either hidden or shown on another workspace) as a floating window on the `workspace`
 /// and focuses it
 @MainActor
-func showScratchpadWindow(_ window: Window, on workspace: Workspace) -> Bool {
+func showScratchpadWindow(_ window: Window, on workspace: Workspace, rememberFocus: Bool = true) -> Bool {
     let isFresh = window.scratchpadState != .changed
+    if rememberFocus { workspace.rememberFocusBeforeScratchpad(excluding: window) }
     window.bindAsFloatingWindow(to: workspace)
     window.scratchpadState = .changed
     if isFresh {

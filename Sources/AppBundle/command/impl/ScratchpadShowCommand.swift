@@ -24,11 +24,11 @@ struct ScratchpadShowCommand: Command {
         let workspace = focus.workspace
         // 1. The focused window is a scratchpad window => hide it
         if let window = focus.windowOrNil, window.isShownScratchpadWindow {
-            return await moveWindowToScratchpad(window, io)
+            return await moveWindowToScratchpad(window, io, restoreFocus: true)
         }
         // 2. There is an unfocused scratchpad window on the workspace => focus it
         if let window = workspace.floatingWindows.first(where: { $0.isShownScratchpadWindow && $0.lifeStatus.isInhabited }) {
-            return .from(bool: window.focusWindow())
+            return .from(bool: focusShownScratchpadWindow(window, on: workspace))
         }
         // 3. There is a scratchpad window on another workspace => move it to the workspace (i3 checks all workspaces,
         //    not only visible ones. That's how a shown scratchpad window "follows" you to other workspaces).
@@ -66,10 +66,16 @@ struct ScratchpadShowCommand: Command {
             return .fail(io.err(bugPrompt()))
         }
         var result = BinaryExitCode.succ
+        var hasShownWindow = false
         for window in windows {
-            let exitCode: BinaryExitCode = window.isShownScratchpadWindow && window.nodeWorkspace == focus.workspace
-                ? await moveWindowToScratchpad(window, io) // hide
-                : .from(bool: showScratchpadWindow(window, on: focus.workspace)) // Show or move to the focused workspace
+            let exitCode: BinaryExitCode
+            if window.isShownScratchpadWindow && window.nodeWorkspace == focus.workspace {
+                exitCode = await moveWindowToScratchpad(window, io, restoreFocus: true)
+            } else {
+                // A batch of matching overlays has one underlying focus, not the previous overlay in the batch.
+                exitCode = .from(bool: showScratchpadWindow(window, on: focus.workspace, rememberFocus: !hasShownWindow))
+                hasShownWindow = true
+            }
             result = result.and(exitCode)
         }
         return result
