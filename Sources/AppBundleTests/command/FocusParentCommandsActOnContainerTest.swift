@@ -68,7 +68,7 @@ struct FocusParentCommandsActOnContainerTest {
         await runCmd("focus left")
         assertEquals((focusedNode as? Window)?.windowId, 1)
         await runCmd("focus right")
-        // Entering the h_accordion from the left lands on its leftmost window (regular AeroSpace behavior)
+        // Entering the h_accordion from the left lands on its leftmost window (regular HydroSpace behavior)
         assertEquals((focusedNode as? Window)?.windowId, 2)
         await runCmd("focus parent")
         await runCmd("focus right")

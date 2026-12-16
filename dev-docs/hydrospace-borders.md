@@ -23,7 +23,7 @@ layoutRecursive (reserve space)  ->  buildDecorationsModel (pure)  ->  Decoratio
      *actual* frame (inset) — mouse resize compares it against the real AX frame, so it must match.
      Containers keep their cell rect in `lastAppliedLayoutPhysicalRect`.
    - accordion with bars (`decorations.enabled && tabbed-stacked-bars`): every child is laid out into the same rect
-     below the bar (i3-style full overlap) instead of AeroSpace's padded accordion.
+     below the bar (i3-style full overlap) instead of HydroSpace's padded accordion.
    - floating windows: the AX rect fetched during layout is stored in `Window.lastKnownFloatingRect` (tree user data).
 4. **Model** — `layout/decorationsModel.swift`: `buildDecorationsModel(config, visibleWorkspaces, focusedNode, title:)`
    walks the tiling tree of every visible workspace and produces `DecorationsModel`:
@@ -83,7 +83,7 @@ layoutRecursive (reserve space)  ->  buildDecorationsModel (pure)  ->  Decoratio
   as standalone rings.
 - `urgent` colors are parsed but unused (no urgency hints on macOS).
 - i3 draws the indicator only for single-child split containers. Here it's drawn on every window in a `tiles`
-  container, since AeroSpace always inserts the next window right after the focused one.
+  container, since HydroSpace always inserts the next window right after the focused one.
 - During a mouse drag of a tiling window it has no border (`lastAppliedLayoutPhysicalRect` is nil while dragging).
 
 ## Other additions

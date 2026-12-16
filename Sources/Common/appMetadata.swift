@@ -1,8 +1,8 @@
-public let stableAeroSpaceAppId: String = "bobko.aerospace"
+public let stableHydroSpaceAppId: String = "io.github.seabertyuan.hydrospace"
 #if DEBUG
-    public let aeroSpaceAppId: String = "bobko.aerospace.debug"
-    public let aeroSpaceAppName: String = "AeroSpace-Debug"
+    public let hydroSpaceAppId: String = "io.github.seabertyuan.hydrospace.debug"
+    public let hydroSpaceAppName: String = "HydroSpace-Debug"
 #else
-    public let aeroSpaceAppId: String = stableAeroSpaceAppId
-    public let aeroSpaceAppName: String = "AeroSpace"
+    public let hydroSpaceAppId: String = stableHydroSpaceAppId
+    public let hydroSpaceAppName: String = "HydroSpace"
 #endif

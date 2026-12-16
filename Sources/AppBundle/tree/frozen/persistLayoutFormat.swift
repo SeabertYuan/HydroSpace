@@ -17,7 +17,7 @@ struct PersistedLayout: Sendable, Equatable {
     var reason: String
     /// Informational
     // periphery:ignore - Codable
-    var hydrospaceVersion: String = "\(aeroSpaceAppVersion) \(gitHash)"
+    var hydrospaceVersion: String = "\(hydroSpaceAppVersion) \(gitHash)"
     var apps: [PersistedApp]
     /// Maps the window ids of ``world`` (OpaqueWindowId of the session that saved the file) to native window ids
     var windows: [PersistedWindowRef]

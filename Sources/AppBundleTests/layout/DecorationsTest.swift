@@ -3,7 +3,7 @@ import AppKit
 import Common
 import Testing
 
-private let app = "bobko.AeroSpace.test-app" // TestApp name
+private let app = "io.github.seabertyuan.hydrospace.test-app" // TestApp name
 
 @MainActor
 @Suite(.serializedGlobally)

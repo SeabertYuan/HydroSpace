@@ -1,0 +1,24 @@
+= hydrospace(1)
+include::util/man-attributes.adoc[]
+:manname: hydrospace
+:manpurpose: i3-like tiling window manager for macOS
+
+== Synopsis
+[verse]
+hydrospace [-h|--help] [-v|--version] <subcommand> [<subcommand-options>...] [<subcommand-arguments>...]
+
+== Description
+
+HydroSpace is an i3-like tiling window manager for macOS
+
+*hydrospace* command line program is used to manipulate HydroSpace and query its state.
+
+See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc for available <subcommand> options
+
+See each <subcommand> individual man page for <subcommand-options> and <subcommand-arguments>
+
+== Options
+
+-h, --help:: Print help
+
+include::util/man-footer.adoc[]

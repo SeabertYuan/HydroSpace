@@ -4,20 +4,20 @@ source ./script/setup.sh
 source ./versions.sh
 
 expected_layout=$(cat <<EOF
-.release/AeroSpace.app
-.release/AeroSpace.app/Contents
-.release/AeroSpace.app/Contents/_CodeSignature
-.release/AeroSpace.app/Contents/_CodeSignature/CodeResources
-.release/AeroSpace.app/Contents/MacOS
-.release/AeroSpace.app/Contents/MacOS/AeroSpace
-.release/AeroSpace.app/Contents/Resources
-.release/AeroSpace.app/Contents/Resources/default-config.toml
-.release/AeroSpace.app/Contents/Resources/AppIcon.icns
-.release/AeroSpace.app/Contents/Resources/Assets.car
-.release/AeroSpace.app/Contents/Frameworks
-.release/AeroSpace.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
-.release/AeroSpace.app/Contents/Info.plist
-.release/AeroSpace.app/Contents/PkgInfo
+.release/HydroSpace.app
+.release/HydroSpace.app/Contents
+.release/HydroSpace.app/Contents/_CodeSignature
+.release/HydroSpace.app/Contents/_CodeSignature/CodeResources
+.release/HydroSpace.app/Contents/MacOS
+.release/HydroSpace.app/Contents/MacOS/HydroSpace
+.release/HydroSpace.app/Contents/Resources
+.release/HydroSpace.app/Contents/Resources/default-config.toml
+.release/HydroSpace.app/Contents/Resources/AppIcon.icns
+.release/HydroSpace.app/Contents/Resources/Assets.car
+.release/HydroSpace.app/Contents/Frameworks
+.release/HydroSpace.app/Contents/Frameworks/libswiftCompatibilitySpan.dylib
+.release/HydroSpace.app/Contents/Info.plist
+.release/HydroSpace.app/Contents/PkgInfo
 EOF
 )
 
@@ -30,7 +30,7 @@ check-equals() {
     fi
 }
 
-check-equals ".release/AeroSpace.app layout" "$expected_layout" "$(find .release/AeroSpace.app)"
+check-equals ".release/HydroSpace.app layout" "$expected_layout" "$(find .release/HydroSpace.app)"
 
 check-universal-binary() {
     if ! file "$1" | grep --fixed-string -q "Mach-O universal binary with 2 architectures: [x86_64:Mach-O 64-bit executable x86_64] [arm64"; then
@@ -78,21 +78,21 @@ check-deployment-target() {
     done
 }
 
-check-no-rpath-dylibs .release/aerospace
+check-no-rpath-dylibs .release/hydrospace
 
 expected_app_rpaths=$(cat <<EOF
 /usr/lib/swift
 @executable_path/../Frameworks
 EOF
 )
-check-rpaths .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_rpaths"
+check-rpaths .release/HydroSpace.app/Contents/MacOS/HydroSpace "$expected_app_rpaths"
 
 expected_cli_rpaths=$(cat <<EOF
 /usr/lib/swift
 @loader_path
 EOF
 )
-check-rpaths .release/aerospace "$expected_cli_rpaths"
+check-rpaths .release/hydrospace "$expected_cli_rpaths"
 
 expected_app_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
@@ -106,12 +106,13 @@ expected_app_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
 	/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
 	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+	/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore
 	/System/Library/Frameworks/ServiceManagement.framework/Versions/A/ServiceManagement
 	/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
 	@rpath/libswiftCompatibilitySpan.dylib
 EOF
 )
-check-dylibs .release/AeroSpace.app/Contents/MacOS/AeroSpace "$expected_app_dylibs"
+check-dylibs .release/HydroSpace.app/Contents/MacOS/HydroSpace "$expected_app_dylibs"
 
 expected_cli_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
@@ -121,16 +122,16 @@ expected_cli_dylibs=$(cat <<EOF
 	/usr/lib/libc++.1.dylib
 EOF
 )
-check-dylibs .release/aerospace "$expected_cli_dylibs"
+check-dylibs .release/hydrospace "$expected_cli_dylibs"
 
-check-universal-binary .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-universal-binary .release/aerospace
+check-universal-binary .release/HydroSpace.app/Contents/MacOS/HydroSpace
+check-universal-binary .release/hydrospace
 
-check-deployment-target .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-deployment-target .release/aerospace
+check-deployment-target .release/HydroSpace.app/Contents/MacOS/HydroSpace
+check-deployment-target .release/hydrospace
 
-codesign -v .release/AeroSpace.app
-codesign -v .release/aerospace
+codesign -v .release/HydroSpace.app
+codesign -v .release/hydrospace
 
-check-contains-hash .release/AeroSpace.app/Contents/MacOS/AeroSpace
-check-contains-hash .release/aerospace
+check-contains-hash .release/HydroSpace.app/Contents/MacOS/HydroSpace
+check-contains-hash .release/hydrospace

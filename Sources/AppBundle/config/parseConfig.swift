@@ -5,7 +5,7 @@ import TOMLDecoder
 import OrderedCollections
 
 struct ReadConfigResult {
-    /// The highest priority config file. When HydroSpace and AeroSpace configs are merged, it's the HydroSpace config
+    /// The highest priority config file. When HydroSpace and legacy AeroSpace configs are merged, it's the HydroSpace config
     let configUrl: URL
     /// All config files that contributed to the config. Highest priority first
     var allConfigUrls: [URL]
@@ -338,7 +338,7 @@ struct ConfigLayer {
     if config.configVersion < .max {
         let msg = "The current 'config-version = \(config.configVersion)' is outdated. " +
             "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-            "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide."
+            "See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#config-version for the migration guide."
         c.warnings.append(.init(.emptyRoot, msg))
     }
     return ParseConfigResult(config: config, errors: c.errors, warnings: c.warnings)

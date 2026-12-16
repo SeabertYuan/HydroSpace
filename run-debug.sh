@@ -7,7 +7,7 @@ source ./script/setup.sh
 case "${1:-}" in
     -h|--help|-v|--version) ;;
     *)
-        if pids="$(pgrep -u "$(id -u)" -x AeroSpaceApp)"; then
+        if pids="$(pgrep -u "$(id -u)" -x HydroSpaceApp)"; then
             echo "HydroSpace debug app is already running (PID(s): $(echo "$pids" | tr '\n' ' '))." >&2
             echo "Quit the existing instance before running ./run-debug.sh again (Ctrl-C, not Ctrl-Z)." >&2
             exit 1
@@ -16,4 +16,4 @@ case "${1:-}" in
 esac
 
 ./build-debug.sh
-exec ./.debug/AeroSpaceApp "$@"
+exec ./.debug/HydroSpaceApp "$@"

@@ -1,8 +1,13 @@
-= AeroSpace Guide
+= HydroSpace Guide
 include::util/site-attributes.adoc[]
-:url-search-for-config: https://github.com/search?q=path%3A*aerospace.toml&type=code
+:url-search-for-config: https://github.com/search?q=path%3A*hydrospace.toml&type=code
 
 include::util/header.adoc[]
+
+HydroSpace is an unofficial fork of https://github.com/nikitabobko/AeroSpace[AeroSpace].
+This guide is adapted from upstream documentation. Upstream issue links describe actual upstream history;
+version milestones predating this fork refer to upstream releases, not HydroSpace releases.
+See link:migration.md[migration and compatibility] before switching an existing installation.
 
 This Guide is designed to be read from top to bottom as a whole.
 You can skip parts that are obvious.
@@ -10,54 +15,43 @@ You can skip parts that are obvious.
 [#installation]
 == Installation
 
-[#homebrew-installation]
-=== Homebrew installation (Preferred)
+=== Build from source
 
-https://brew.sh/[Homebrew] is a package manager for macOS
-
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace
-----
-
-*(Optional)* You might need to configure your shell to enable completion provided by homebrew packages: https://docs.brew.sh/Shell-Completion
-AeroSpace provides bash, fish and zsh completions.
-
-You can also install specific previous https://github.com/nikitabobko/homebrew-tap/tree/main/Casks[pinned homebrew Casks versions]:
-[source,bash]
-----
-brew install --cask nikitabobko/tap/aerospace@0.12.0
-----
+Follow https://github.com/SeabertYuan/HydroSpace/blob/main/dev-docs/development.md[the development instructions] and run `./build-release.sh`.
+Build artifacts are written to `.release/`.
+There is no advertised HydroSpace Homebrew tap. Upstream's cask installs upstream, not this fork.
+The repository can generate a local development cask via `./install-from-sources.sh`.
+HydroSpace provides bash, fish and zsh completions.
 
 [#manual-installation]
 === Manual installation
 
-. Download the latest available zip from https://github.com/nikitabobko/AeroSpace/releases[releases page]
+. Download the latest available zip from https://github.com/SeabertYuan/HydroSpace/releases[releases page]
 . Unpack zip
-. Put unpacked `AeroSpace-v$VERSION/AeroSpace.app` to `/Applications`
-. Put unpacked `AeroSpace-v$VERSION/bin/aerospace` anywhere to `$PATH`
-(The step is optional. It is only needed if you want to be able to interact with AeroSpace from CLI)
+. Put unpacked `HydroSpace-v$VERSION/HydroSpace.app` to `/Applications`
+. Put unpacked `HydroSpace-v$VERSION/bin/hydrospace` anywhere to `$PATH`
+(The step is optional. It is only needed if you want to be able to interact with HydroSpace from CLI)
 
 If you see this message
 
 ----
-"AeroSpace.app" can't be opened because Apple cannot check it for malicious software.
+"HydroSpace.app" can't be opened because Apple cannot check it for malicious software.
 ----
 
 **Option 1** to resolve the problem
 
 ```
-xattr -d com.apple.quarantine /Applications/AeroSpace.app
+xattr -d com.apple.quarantine /Applications/HydroSpace.app
 ```
 
 **Option 2** to resolve the problem
 
-. navigate in Finder to `/Applications/AeroSpace.app`
+. navigate in Finder to `/Applications/HydroSpace.app`
 . Right mouse click
 . Open (yes, it's that stupid)
 
-[#configuring-aerospace]
-== Configuring AeroSpace
+[#configuring-hydrospace]
+== Configuring HydroSpace
 
 [#config-location]
 === Custom config location
@@ -67,7 +61,7 @@ HydroSpace looks for its own config in two locations:
 . `~/.hydrospace.toml`
 . `+${XDG_CONFIG_HOME}/hydrospace/hydrospace.toml+`
 
-For compatibility, it also reads AeroSpace configs from:
+For compatibility, it also reads legacy AeroSpace configs from:
 
 . `~/.aerospace.toml`
 . `+${XDG_CONFIG_HOME}/aerospace/aerospace.toml+`
@@ -82,8 +76,9 @@ A binding defined in both files uses the HydroSpace one.
 * Any other value (strings, numbers, booleans, and arrays such as `[[on-window-detected]]` or `after-startup-command`) is replaced as a whole by the HydroSpace value.
 Arrays are not concatenated.
 
-That lets you keep using an unmodified AeroSpace config (e.g. shared with a machine that runs upstream AeroSpace) and put only the HydroSpace-specific settings (`[decorations]`, `[scratchpad]`, new bindings) in `~/.hydrospace.toml`.
+That lets you keep shared AeroSpace configuration underneath HydroSpace-specific settings (`[decorations]`, `[scratchpad]`, new bindings) in `~/.hydrospace.toml`.
 Both files are watched by `auto-reload-config`.
+External command strings and callback environment variables are not rewritten: update them as described in link:migration.md[the migration guide].
 
 If one of the two configs is found in more than one location then the ambiguity is reported.
 `--config-path` CLI flag of the app disables the lookup and the merging.
@@ -96,7 +91,7 @@ Please see the following config samples:
 * xref:./goodies.adoc#i3-like-config[i3 like config]
 * {url-search-for-config}[Search for configs by other users on GitHub] for inspiration
 
-AeroSpace uses TOML 1.1.0 format for the config.
+HydroSpace uses TOML 1.1.0 format for the config.
 See https://toml.io/en/v1.1.0[TOML spec for more info]
 
 [#default-config]
@@ -105,7 +100,7 @@ See https://toml.io/en/v1.1.0[TOML spec for more info]
 The default config is part of the documentation, it contains all trivial configuration keys with comments.
 Please read the default config!
 Non-trivial configuration options are mentioned further in this guide.
-If no custom config is found, AeroSpace will load the default config.
+If no custom config is found, HydroSpace will load the default config.
 
 If the key is omitted in the custom config, it falls back to the value in the default config, unless it's stated otherwise for the specific keys. Namely:
 
@@ -120,7 +115,7 @@ You can bootstrap your custom config by copying the default config from the app 
 
 [source,shell]
 ----
-cp /Applications/AeroSpace.app/Contents/Resources/default-config.toml ~/.hydrospace.toml
+cp /Applications/HydroSpace.app/Contents/Resources/default-config.toml ~/.hydrospace.toml
 ----
 
 link:config-examples/default-config.toml[Download default-config.toml]
@@ -135,7 +130,7 @@ include::config-examples/default-config.toml[]
 
 You can create multiple sets of bindings by creating different binding modes.
 When you switch to a different binding mode, all the bindings from the current mode are deactivated, and only the bindings specified in the new mode become active.
-The initial binding mode that AeroSpace starts out with is "main".
+The initial binding mode that HydroSpace starts out with is "main".
 
 This feature is absolutely identical to the one
 https://i3wm.org/docs/userguide.html#binding_modes[in i3]
@@ -156,11 +151,11 @@ Working with binding modes consists of two parts:
 [#commands]
 === Commands
 
-Commands are the thing you use to manipulate AeroSpace and query its state.
+Commands are the thing you use to manipulate HydroSpace and query its state.
 
 There are two ways on how you can use commands:
 
-. Bind keys to run AeroSpace commands. Example:
+. Bind keys to run HydroSpace commands. Example:
 +
 [source,toml]
 ----
@@ -174,7 +169,7 @@ There are two ways on how you can use commands:
 +
 [source,bash]
 ----
-aerospace workspace 1
+hydrospace workspace 1
 ----
 
 For the list of available commands see: xref:commands.adoc[]
@@ -182,7 +177,7 @@ For the list of available commands see: xref:commands.adoc[]
 [#shell]
 === Shell
 
-AeroSpace reimplements a small subset of Shell syntax.
+HydroSpace reimplements a small subset of Shell syntax.
 Namely, the well-known operators: `;`, `||`, `&&`, `|`, and parenthesis to specify the precedence (listed in the precedence order).
 
 That is what allows you to combine commands and run them in sequence or pipe one into another:
@@ -201,12 +196,12 @@ This Shell-like string is exactly what you pass to the xref:./commands.adoc#eval
 ====
 *(1)* In traditional Shell, `||` and `&&` have the same precedence and are left associative,
 so `foo || bar && baz` parses as `(foo || bar) && baz`.
-AeroSpace's shell syntax diverges from that dubious design decision.
+HydroSpace's shell syntax diverges from that dubious design decision.
 
 Instead, it follows the hopefully more intuitive precedence rules, where `&&` operator has bigger binding power,
 so the very same command above parses as `foo || (bar && baz)`.
 
-*(2)* In AeroSpace, the pipe operator `|` semantic matches `set -o pipefail` from traditional shells.
+*(2)* In HydroSpace, the pipe operator `|` semantic matches `set -o pipefail` from traditional shells.
 ====
 
 [#key-mapping]
@@ -227,7 +222,7 @@ key-mapping.key-notation-to-key-code = {
     alt-unicorn = 'workspace wonderland' # (⁀ᗢ⁀)
 ----
 
-* For `dvorak` and `colemak` users, AeroSpace offers preconfigured presets.
+* For `dvorak` and `colemak` users, HydroSpace offers preconfigured presets.
 +
 [source,toml]
 ----
@@ -237,7 +232,7 @@ key-mapping.preset = 'dvorak'  # or 'colemak'
 [#config-version]
 === config-version
 
-`config-version` is a mechanism for introducing breaking changes to AeroSpace.
+`config-version` is a mechanism for introducing breaking changes to HydroSpace.
 
 Omitting `config-version` is equivalent to `config-version = 1` (the lowest possible version).
 The currently highest possible version is 2.
@@ -257,11 +252,11 @@ By specifying `config-version = 2`, you opt-in to the following behavior:
 [#after-startup-command]
 === after-startup-command
 
-You use `after-startup-command` to run arbitrary commands on AeroSpace startup.
+You use `after-startup-command` to run arbitrary commands on HydroSpace startup.
 
 Common use cases:
 
-. Run third-party tool on AeroSpace startup (e.g. Sketchybar)
+. Run third-party tool on HydroSpace startup (e.g. Sketchybar)
 . Set default layouts for specific workspaces
 +
 [source,toml]
@@ -277,7 +272,7 @@ after-startup-command = [
 
 You can configure environment variables of `exec-*` commands and callbacks (such as xref:commands.adoc#exec-and-forget[exec-and-forget], <<exec-on-workspace-change-callback>>)
 
-* `exec.inherit-env-vars = true` configures whether inherit environment variables of `AeroSpace.app` or not. (The default is `true`)
+* `exec.inherit-env-vars = true` configures whether inherit environment variables of `HydroSpace.app` or not. (The default is `true`)
 * You can override env variables with the following syntax:
 +
 [source,toml]
@@ -290,7 +285,7 @@ exec.env-vars = {
 Environment variable substitution is supported in form of `+${ENV_VAR}+`
 * You can inspect what is the end result of environment variables using xref:commands.adoc#list-exec-env-vars[`list-exec-env-vars` command]
 * GUI apps on macOS don’t have Homebrew’s prefix in their `PATH` by default (https://docs.brew.sh/FAQ#my-mac-apps-dont-find-homebrew-utilities[docs.brew.sh]).
-That's why unless you override `exec` section in your config, AeroSpace falls back to the following `exec` configuration:
+That's why unless you override `exec` section in your config, HydroSpace falls back to the following `exec` configuration:
 +
 [source,toml]
 ----
@@ -303,13 +298,13 @@ exec.env-vars = {
 [#tree]
 == Tree
 
-AeroSpace stores all windows and containers in a tree.
-AeroSpace tree tiling model is https://i3wm.org/docs/userguide.html#tree[inspired by i3].
+HydroSpace stores all windows and containers in a tree.
+HydroSpace tree tiling model is https://i3wm.org/docs/userguide.html#tree[inspired by i3].
 
 *Definition.* Each non-leaf node is called a "Container"
 
 WARNING: i3 has a different terminology.
-"container" in i3 is the same as "node" in AeroSpace.
+"container" in i3 is the same as "node" in HydroSpace.
 
 * Each workspace contains its own single root node
 * Each container can contain arbitrary number of children nodes
@@ -347,7 +342,7 @@ The tree structure can be changed with three commands:
 [#layouts]
 === Layouts
 
-In total, AeroSpace provides 4 possible layouts:
+In total, HydroSpace provides 4 possible layouts:
 
 - `h_tiles` horizontal tiles (in i3, it’s called "horizontal split")
 - `v_tiles` vertical tiles (in i3, it’s called "vertical split")
@@ -377,7 +372,7 @@ Accordion padding is configurable via `accordion-padding` option.
 [#normalization]
 === Normalization
 
-By default, AeroSpace performs two types of tree normalizations:
+By default, HydroSpace performs two types of tree normalizations:
 
 . Containers that have only one child are "flattened".
 The root container is an exception, it is allowed to have a single window child.
@@ -453,7 +448,7 @@ This technique eliminates the need for an additional binding for focusing floati
 
 HydroSpace can draw https://i3wm.org/docs/userguide.html#_changing_colors[i3/sway-style] decorations that make the
 <<tree,tree>> structure visible.
-Decorations are disabled by default, the stock AeroSpace layout is unchanged unless you enable them:
+Decorations are disabled by default, the stock HydroSpace layout is unchanged unless you enable them:
 
 [source,toml]
 ----
@@ -487,7 +482,7 @@ The border edge where the next window will be placed (right for horizontal, bott
 is painted with the `indicator` color.
 Unlike in i3 (which shows the indicator only for single-child containers),
 the indicator is drawn for every window in a `tiles` container,
-because in AeroSpace a new window is always inserted right after the focused one.
+because in HydroSpace a new window is always inserted right after the focused one.
 * *Color classes.* Like in i3: `focused` is the focused window (or everything inside the container selected by `focus parent`);
 `focused-inactive` is the most recently focused child of its container that doesn't have focus right now
 (e.g. the visible tab of an unfocused tabbed container, or the focused window on another monitor);
@@ -591,8 +586,8 @@ scratchpad.sticky = true # Default
 ----
 
 Scratchpad windows survive `reload-config`.
-Scratchpad windows are lost on AeroSpace restart (they are restored as regular windows),
-and when AeroSpace quits, all windows (including hidden scratchpad windows) are moved back to the screen.
+Scratchpad windows are lost on HydroSpace restart (they are restored as regular windows),
+and when HydroSpace quits, all windows (including hidden scratchpad windows) are moved back to the screen.
 
 [#sticky-windows]
 === Sticky windows
@@ -606,7 +601,7 @@ It's modeled after https://i3wm.org/docs/userguide.html#_sticky_floating_windows
 the sticky windows of the previously visible workspace of that monitor are moved to the newly visible workspace.
 They keep their position and size. Sticky windows on other monitors don't move.
 * If the sticky window was focused, it stays focused (i3 behavior). Otherwise, the focus goes where it would go anyway.
-If the newly visible workspace is empty, the sticky window gets the focus (AeroSpace always focuses a window if there is one).
+If the newly visible workspace is empty, the sticky window gets the focus (HydroSpace always focuses a window if there is one).
 * Only floating windows are effectively sticky.
 The flag is remembered for tiling windows, but it takes effect only once the window is floating.
 * A sticky window can't be moved to another workspace on the same monitor (sway behavior),
@@ -634,14 +629,14 @@ workspaces and the monitors they're on, the visible and focused workspaces, the 
 (layouts, orientations, sizes), floating windows with their position and size, <<scratchpad,scratchpad>> windows,
 <<sticky-windows,sticky>> flags, `fullscreen` windows, and the most recently used windows.
 
-* The layout is saved when HydroSpace quits (the *Quit* menu item, or `SIGTERM`, `SIGINT`, `SIGHUP`, e.g. `pkill AeroSpace`),
+* The layout is saved when HydroSpace quits (the *Quit* menu item, or `SIGTERM`, `SIGINT`, `SIGHUP`, e.g. `pkill HydroSpace`),
 and 1 second after every change of the tree, so that it survives a crash.
 * Only windows that stay open while HydroSpace restarts are restored.
 Windows aren't restored after a reboot, or if their app was relaunched (windows are matched by their app process and window id).
 Windows that appear while HydroSpace is down are detected as new windows.
 * Restored windows don't run <<on-window-detected-callback,`on-window-detected`>> callbacks:
 they keep the state they had, including your changes after the callbacks ran.
-New windows run them as usual (`during-aerospace-startup` matches only new windows).
+New windows run them as usual (`during-hydrospace-startup` matches only new windows).
 `after-startup-command` runs after the restore.
 * If a monitor is gone, its workspaces go to the main monitor.
 * Windows of invisible workspaces are briefly shown while HydroSpace restarts:
@@ -667,28 +662,28 @@ Native macOS Spaces have a lot of problems
 * You can’t create/delete/reorder Space and move windows between Spaces with hotkeys (you can only switch between Spaces with hotkeys)
 * Apple doesn't provide public API to communicate with Spaces (create/delete/reorder/switch Space and move windows between Spaces)
 
-Since Spaces are so hard to deal with, AeroSpace reimplements Spaces and calls them "Workspaces".
+Since Spaces are so hard to deal with, HydroSpace reimplements Spaces and calls them "Workspaces".
 The idea is that if the workspace isn’t active then all of its windows are placed outside the visible area of the screen, in the bottom right or left corner.
 Once you switch back to the workspace, (e.g. by the means of xref:commands.adoc#workspace[workspace] command, or `cmd + tab`) windows are placed back to the visible area of the screen.
 
-When you quit the AeroSpace or when the AeroSpace detects that it's about to crash, AeroSpace will place all windows back to the visible area of the screen.
+When you quit the HydroSpace or when the HydroSpace detects that it's about to crash, HydroSpace will place all windows back to the visible area of the screen.
 
-AeroSpace shows the name of currently active workspace in its tray icon (top right corner), to give users a visual feedback on what workspace is currently active.
+HydroSpace shows the name of currently active workspace in its tray icon (top right corner), to give users a visual feedback on what workspace is currently active.
 
-The intended workflow of using AeroSpace workspaces is to only have one macOS Space (or as many monitors you have, if `Displays have separate Spaces` is enabled) and don’t interact with macOS Spaces anymore.
+The intended workflow of using HydroSpace workspaces is to only have one macOS Space (or as many monitors you have, if `Displays have separate Spaces` is enabled) and don’t interact with macOS Spaces anymore.
 
 [NOTE]
 ====
 For better or worse, macOS doesn’t allow to place windows outside the visible area entirely.
 You will still be able to see a 1 pixel vertical line of "hidden" windows in the bottom right or left corner of your screen.
-That means, that if AeroSpace crashes badly you will still be able to manually "unhide" the windows by dragging these few pixels to the center of the screen.
+That means, that if HydroSpace crashes badly you will still be able to manually "unhide" the windows by dragging these few pixels to the center of the screen.
 
 If you want to minimize the visibility of hidden windows, it's recommended to place Dock in the bottom (and additionally turn automatic hiding on)
 ====
 
 === Proper monitor arrangement
 
-Since AeroSpace needs a free space to hide windows in,
+Since HydroSpace needs a free space to hide windows in,
 please make sure to arrange monitors in a way where *every monitor has free space in the bottom right or left corner.* (`System Settings -> Displays -> Arrange...`)
 
 If you fail to arrange your monitors properly, you will see parts of hidden windows on other monitors.
@@ -708,7 +703,7 @@ image::./assets/monitor-arrangement-2-good.svg[,,align="center"]
 [#a-note-on-mission-control]
 === A note on mission control
 
-For some reason, mission control doesn't like that AeroSpace puts a lot of windows in the bottom right corner of the screen.
+For some reason, mission control doesn't like that HydroSpace puts a lot of windows in the bottom right corner of the screen.
 Mission control shows windows too small even when there is enough space to show them bigger.
 
 There is a workaround. You can enable `Group windows by application` setting:
@@ -730,7 +725,7 @@ People report all sorts of weird issues related to focus and performance when th
 * macOS randomly switches focus back: https://github.com/nikitabobko/AeroSpace/issues/289[#289]
 
 When `Displays have separate Spaces` is enabled,
-moving windows between monitors causes windows to move between different Spaces which is not correctly handled by the public APIs AeroSpace uses,
+moving windows between monitors causes windows to move between different Spaces which is not correctly handled by the public APIs HydroSpace uses,
 apparently, these APIs are not aware about Spaces existence.
 Spaces are just cursed in macOS. The less Spaces you have, the better macOS behaves.
 
@@ -743,7 +738,7 @@ Spaces are just cursed in macOS. The less Spaces you have, the better macOS beha
 
 |Overall stability and performance
 |❌ Weird focus and performance issues may happen (see the list above)
-|👍 Public Apple API are more stable (which in turn affects AeroSpace stability)
+|👍 Public Apple API are more stable (which in turn affects HydroSpace stability)
 
 |When the first monitor is in fullscreen
 |👍 Second monitor operates independently
@@ -786,10 +781,10 @@ on-window-detected = [
 Every object has `if` and `run` (both are mandatory) keys inside.
 When a new window is detected:
 
-. AeroSpace processes the list of the callback objects in the defined order.
-. For every callback object, AeroSpace runs the command in the `if`.
-. If the `if` command exits with zero exit code (successful), then AeroSpace runs the command in the `run` and doesn't process any further callback objects.
-. If the `if` command exits with non-zero exit code (fail), then AeroSpace attempts processing the next object in the list.
+. HydroSpace processes the list of the callback objects in the defined order.
+. For every callback object, HydroSpace runs the command in the `if`.
+. If the `if` command exits with zero exit code (successful), then HydroSpace runs the command in the `run` and doesn't process any further callback objects.
+. If the `if` command exits with non-zero exit code (fail), then HydroSpace attempts processing the next object in the list.
 
 xref:./commands.adoc#test[test], xref:./commands.adoc#test-not[test-not], xref:./commands.adoc#true[true] and xref:./commands.adoc#false[false] commands are designed to be used inside the `if`.
 
@@ -813,7 +808,7 @@ A common use case is to match against app bundle ID in `on-window-detected` call
 There are several ways to know `app-bundle-id`:
 
 * Take a look at precompiled xref:./goodies.adoc#popular-apps-ids[list of Apple application IDs]
-* You can use xref:./commands.adoc#list-apps[`aerospace list-apps`] CLI command to get IDs of running applications
+* You can use xref:./commands.adoc#list-apps[`hydrospace list-apps`] CLI command to get IDs of running applications
 * `mdls -name kMDItemCFBundleIdentifier -r /Applications/App.app`
 
 IMPORTANT: Some windows initialize their title after the window appears.
@@ -881,35 +876,35 @@ It may be useful for integrating with bars.
 ----
 # Notify Sketchybar about workspace change
 exec-on-workspace-change = ['/bin/bash', '-c',
-    'sketchybar --trigger aerospace_workspace_change FOCUSED=$AEROSPACE_FOCUSED_WORKSPACE'
+    'sketchybar --trigger hydrospace_workspace_change FOCUSED=$HYDROSPACE_FOCUSED_WORKSPACE'
 ]
 ----
 
 Besides the <<exec-env-vars,`exec.env-vars`>>, the process has access to the following environment variables:
 
-* `AEROSPACE_FOCUSED_WORKSPACE` - the workspace user switched to
-* `AEROSPACE_PREV_WORKSPACE` - the workspace user switched from
+* `HYDROSPACE_FOCUSED_WORKSPACE` - the workspace user switched to
+* `HYDROSPACE_PREV_WORKSPACE` - the workspace user switched from
 
 For a more elaborate example on how to integrate with Sketchybar see
-xref:./goodies.adoc#show-aerospace-workspaces-in-sketchybar[]
+xref:./goodies.adoc#show-hydrospace-workspaces-in-sketchybar[]
 
 [#environment-variables]
 == Environment variables
 
-When AeroSpace runs a callback's command (such as the `test`/`run` clause of an <<on-window-detected-callback>>, or the command in an <<on-focus-changed-callbacks>>),
+When HydroSpace runs a callback's command (such as the `test`/`run` clause of an <<on-window-detected-callback>>, or the command in an <<on-focus-changed-callbacks>>),
 it adds one of the following environment variables to the command's environment to identify the target the callback fired against:
 
-* `AEROSPACE_WINDOW_ID` - the numeric ID of a specific window
-* `AEROSPACE_WORKSPACE` - the name of a specific workspace
+* `HYDROSPACE_WINDOW_ID` - the numeric ID of a specific window
+* `HYDROSPACE_WORKSPACE` - the name of a specific workspace
 
-If there is a target window, `AEROSPACE_WINDOW_ID` is set to its ID.
-Otherwise (the target is an empty workspace with no window to point at), `AEROSPACE_WORKSPACE` is set to that workspace's name instead.
+If there is a target window, `HYDROSPACE_WINDOW_ID` is set to its ID.
+Otherwise (the target is an empty workspace with no window to point at), `HYDROSPACE_WORKSPACE` is set to that workspace's name instead.
 Exactly one of the two is set at a time.
 
 In practice:
 
-* For <<on-window-detected-callback>>, the target is the newly detected window, so `AEROSPACE_WINDOW_ID` is always set.
-* For <<on-focus-changed-callbacks>> (`on-focus-changed`, `on-focused-monitor-changed`), the target is the new focus, so `AEROSPACE_WINDOW_ID` is set when a window is focused, and `AEROSPACE_WORKSPACE` is set when focus lands on an empty workspace.
+* For <<on-window-detected-callback>>, the target is the newly detected window, so `HYDROSPACE_WINDOW_ID` is always set.
+* For <<on-focus-changed-callbacks>> (`on-focus-changed`, `on-focused-monitor-changed`), the target is the new focus, so `HYDROSPACE_WINDOW_ID` is set when a window is focused, and `HYDROSPACE_WORKSPACE` is set when focus lands on an empty workspace.
 
 Commands that need a target (xref:commands.adoc#layout[layout], xref:commands.adoc#move-node-to-workspace[move-node-to-workspace], xref:commands.adoc#move[move], etc.)
 honor the forwarded context before falling back to the currently focused window or workspace.
@@ -924,12 +919,12 @@ on-window-detected = [
     #      the current workspace to receive focus.
     #   2. 'layout floating' still floats the originally detected window
     #      (not the window that became focused after step 1), because the second
-    #      command inherits the same AEROSPACE_WINDOW_ID as the first.
+    #      command inherits the same HYDROSPACE_WINDOW_ID as the first.
     { if = 'true', run = 'move-node-to-workspace 2; layout floating' },
 
-    # 'aerospace move-node-to-workspace W' moves the *newly detected* window,
-    # because the child shell inherits AEROSPACE_WINDOW_ID pointing at it.
-    { if = 'true', run = 'exec-and-forget sleep 1; aerospace move-node-to-workspace W' },
+    # 'hydrospace move-node-to-workspace W' moves the *newly detected* window,
+    # because the child shell inherits HYDROSPACE_WINDOW_ID pointing at it.
+    { if = 'true', run = 'exec-and-forget sleep 1; hydrospace move-node-to-workspace W' },
 ]
 ----
 
@@ -942,8 +937,8 @@ The full resolution order, from highest to lowest priority, is:
 
 . `--window-id` command-line option
 . `--workspace` command-line option
-. `AEROSPACE_WINDOW_ID` environment variable
-. `AEROSPACE_WORKSPACE` environment variable
+. `HYDROSPACE_WINDOW_ID` environment variable
+. `HYDROSPACE_WORKSPACE` environment variable
 . The currently focused window or the currently focused empty workspace
 
 [#multiple-monitors]
@@ -958,8 +953,8 @@ The showed workspaces are called "visible" workspaces
 
 When you switch to a workspace:
 
-. AeroSpace takes the assigned monitor of the workspace and makes the workspace visible on the monitor
-. AeroSpace focuses the workspace
+. HydroSpace takes the assigned monitor of the workspace and makes the workspace visible on the monitor
+. HydroSpace focuses the workspace
 
 You can move workspace to a different monitor with xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command.
 
@@ -969,11 +964,11 @@ Thus, using one workspace per secondary monitor and "the rest" on the main monit
 
 [NOTE]
 ====
-The only difference between AeroSpace and i3 is switching to empty workspaces.
-When you switch to an empty workspace, AeroSpace puts the workspace on an assigned monitor; i3 puts the workspace on currently active monitor.
+The only difference between HydroSpace and i3 is switching to empty workspaces.
+When you switch to an empty workspace, HydroSpace puts the workspace on an assigned monitor; i3 puts the workspace on currently active monitor.
 
-* I find that AeroSpace model works better with <<observation,_the observation_>> listed above.
-* AeroSpace model is more consistent (it works the same for empty workspaces and non-empty workspaces)
+* I find that HydroSpace model works better with <<observation,_the observation_>> listed above.
+* HydroSpace model is more consistent (it works the same for empty workspaces and non-empty workspaces)
 ====
 
 [#assign-workspaces-to-monitors]
@@ -1018,15 +1013,15 @@ xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command 
 Even some Apple dialogs don't implement the API properly.
 (E.g. Finder "Copy" progress window doesn't let others know that it's a dialog)
 
-AeroSpace uses the API to gently ask windows whether they are dialogs, but AeroSpace also applies some heuristics.
+HydroSpace uses the API to gently ask windows whether they are dialogs, but HydroSpace also applies some heuristics.
 
 For example, windows without a fullscreen button (NB! fullscreen button and maximize button are different buttons) are generally considered dialogs, excluding terminal apps (WezTerm, Alacritty, iTerm2, etc.).
 
 Windows that are recognized as dialogs are floated by default.
 
 If you find that some windows are not handled properly, you're welcome to create a PR that improves the heuristic.
-It's fine to hardcode special handling for popular applications, AeroSpace already does it.
-Please see `isDialogHeuristic` function in AeroSpace sources.
+It's fine to hardcode special handling for popular applications, HydroSpace already does it.
+Please see `isDialogHeuristic` function in HydroSpace sources.
 
 You can also use `on-window-detected` to force tile or force float all windows of a particular application:
 
@@ -1053,23 +1048,23 @@ on-window-detected = [
 
 == Common pitfall: keyboard keys handling
 
-If you can't make AeroSpace handle some keys in your config, please make sure that you don't have keys conflict with other software that might listen to global keys (e.g. skhd, Karabiner-Elements, Raycast)
+If you can't make HydroSpace handle some keys in your config, please make sure that you don't have keys conflict with other software that might listen to global keys (e.g. skhd, Karabiner-Elements, Raycast)
 
 [#socket-protocol]
 == Socket protocol
 
-This section documents the client-server socket protocol that the `aerospace` CLI uses to talk to the running `AeroSpace.app` server.
-It is intended for people who want to integrate with AeroSpace from a custom client (e.g. a status bar, an editor plugin, a script in a language without an `aerospace` wrapper).
+This section documents the client-server socket protocol that the `hydrospace` CLI uses to talk to the running `HydroSpace.app` server.
+It is intended for people who want to integrate with HydroSpace from a custom client (e.g. a status bar, an editor plugin, a script in a language without an `hydrospace` wrapper).
 
 [#socket-location]
 === Socket location
 
-AeroSpace listens on a Unix-domain stream socket:
+HydroSpace listens on a Unix-domain stream socket:
 
 [source]
 ----
-/tmp/bobko.aerospace-${USER}.sock        # AeroSpace.app (release builds)
-/tmp/bobko.aerospace.debug-${USER}.sock  # AeroSpace-Debug.app (debug builds only)
+/tmp/io.github.seabertyuan.hydrospace-${USER}.sock        # HydroSpace.app (release builds)
+/tmp/io.github.seabertyuan.hydrospace.debug-${USER}.sock  # HydroSpace-Debug.app (debug builds only)
 ----
 
 `${USER}` is the result of `NSUserName()` in Swift (typically equivalent to `$USER` / `id -un` / `whoami` in shell).
@@ -1078,7 +1073,7 @@ AeroSpace listens on a Unix-domain stream socket:
 === Wire format
 
 All numbers on the wire are 4-byte unsigned integers in host byte order.
-AeroSpace only runs on Apple Silicon and Intel macOS, both little-endian, so in practice the framing is always 4 bytes, little-endian.
+HydroSpace only runs on Apple Silicon and Intel macOS, both little-endian, so in practice the framing is always 4 bytes, little-endian.
 
 Immediately after connecting, both sides perform a *one-shot handshake*:
 
@@ -1133,8 +1128,8 @@ The request payload is a JSON object with the following fields:
 
 | `args`
 | array of strings
-| The CLI arguments as you would pass them to `aerospace`, *excluding* the program name itself.
-For example, `["workspace", "1"]` is the wire form of `aerospace workspace 1`.
+| The CLI arguments as you would pass them to `hydrospace`, *excluding* the program name itself.
+For example, `["workspace", "1"]` is the wire form of `hydrospace workspace 1`.
 To send the `subscribe` command, pass `["subscribe", ...]` here.
 
 | `stdin`
@@ -1145,12 +1140,12 @@ Some commands (e.g. xref:./commands.adoc#workspace[`workspace --stdin`]) consume
 
 | `windowId`
 | unsigned 32-bit integer or `null`
-| The value of the `AEROSPACE_WINDOW_ID` environment variable as the client saw it, or `null` if there is no such variable in scope.
-AeroSpace sets this variable when invoking callbacks so that the called commands know the window they was triggered from (see <<environment-variables>>).
+| The value of the `HYDROSPACE_WINDOW_ID` environment variable as the client saw it, or `null` if there is no such variable in scope.
+HydroSpace sets this variable when invoking callbacks so that the called commands know the window they was triggered from (see <<environment-variables>>).
 
 | `workspace`
 | string or `null`
-| The value of the `AEROSPACE_WORKSPACE` environment variable as the client saw it, or `null` if unset. Same rationale as `windowId`.
+| The value of the `HYDROSPACE_WORKSPACE` environment variable as the client saw it, or `null` if unset. Same rationale as `windowId`.
 |===
 
 [#socket-server-answer]
@@ -1174,7 +1169,7 @@ The reply to a one-shot command is a JSON object:
 
 | `exitCode`
 | signed 32-bit integer
-| `0` on success, non-zero on failure. Mirrors what the `aerospace` CLI would have exited with.
+| `0` on success, non-zero on failure. Mirrors what the `hydrospace` CLI would have exited with.
 
 | `stdout`
 | string
@@ -1192,21 +1187,21 @@ The reply to a one-shot command is a JSON object:
 [#socket-subscribe]
 === Subscribe mode
 
-When the client sends a request with `args` starting with `"subscribe"`, the server enters event-streaming mode. The remaining `args` follow the same syntax as the xref:./commands.adoc#subscribe[`aerospace subscribe`] CLI command (`--all`, `--no-send-initial`, or an explicit list of event types).
+When the client sends a request with `args` starting with `"subscribe"`, the server enters event-streaming mode. The remaining `args` follow the same syntax as the xref:./commands.adoc#subscribe[`hydrospace subscribe`] CLI command (`--all`, `--no-send-initial`, or an explicit list of event types).
 
 After accepting the subscription, the server writes framed JSON objects in the same length-prefixed format as `ServerAnswer`. The server keeps writing until the connection is closed.
 
 [#socket-example]
 === End-to-end example
 
-A minimal Python client that runs `aerospace list-workspaces --focused`:
+A minimal Python client that runs `hydrospace list-workspaces --focused`:
 
 [source,python]
 ----
 import getpass, json, socket, struct
 
 SOCKET_PROTOCOL_VERSION = 1
-sock_path = f"/tmp/bobko.aerospace-{getpass.getuser()}.sock"
+sock_path = f"/tmp/io.github.seabertyuan.hydrospace-{getpass.getuser()}.sock"
 
 def send_frame(s, payload):
     s.sendall(struct.pack("<I", len(payload)) + payload)

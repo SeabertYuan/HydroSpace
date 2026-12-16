@@ -15,6 +15,28 @@ struct ConfigTest {
         assertEquals(result.config.enableNormalizationOppositeOrientationForNestedContainers, false)
     }
 
+    @Test func testStartupMatcherBrandingAndLegacyAlias() {
+        for key in ["during-hydrospace-startup", "during-aerospace-startup"] {
+            for value in [true, false] {
+                let result = parseConfig(
+                    """
+                    config-version = 2
+                    [[on-window-detected]]
+                    if.\(key) = \(value)
+                    run = 'true'
+                    """,
+                )
+                assertEquals(result.errors, [])
+                assertEquals(result.warnings, [])
+                guard case .legacy(let matcher) = result.config.onWindowDetected.singleOrNil()?.matcher else {
+                    Issue.record("Expected a legacy table matcher for \(key)")
+                    continue
+                }
+                assertEquals(matcher.duringHydroSpaceStartup, value)
+            }
+        }
+    }
+
     @Test func testEmptyConfig() {
         let result = parseConfig("")
         assertEquals(result.errors, [])
@@ -51,7 +73,7 @@ struct ConfigTest {
         assertEquals(result.strWarnings, [
             "[WARNING] The current 'config-version = 1' is outdated. " +
                 "Please consider migrating to 'config-version = \(ConfigVersion.max)'. " +
-                "See https://nikitabobko.github.io/AeroSpace/guide#config-version for the migration guide.",
+                "See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#config-version for the migration guide.",
         ])
     }
 

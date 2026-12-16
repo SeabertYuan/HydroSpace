@@ -1,6 +1,6 @@
 # HydroSpace: i3/sway-like sticky floating windows
 
-User-facing docs: `docs/guide.adoc#sticky-windows`, `docs/aerospace-sticky.adoc`, `docs/guide.adoc#scratchpad`
+User-facing docs: `docs/guide.adoc#sticky-windows`, `docs/hydrospace-sticky.adoc`, `docs/guide.adoc#scratchpad`
 (`scratchpad.sticky`), `%{window-is-sticky}` in `docs/util/interpolation-vars-window.adoc`.
 
 ## Motivation
@@ -57,7 +57,7 @@ layout, it's never hidden in the corner (no flicker).
   effectively sticky and now belongs to the workspace, focus it. `summon-workspace` captures the focused window before it
   changes the visible workspace. Focusing a *specific* window on another workspace focuses that window (i3: same).
 - Sway doesn't keep the focus on the sticky window (it focuses the new workspace's focus-inactive). We follow i3.
-- If the newly visible workspace is empty, AeroSpace's focus model resolves to the sticky window (a workspace with windows
+- If the newly visible workspace is empty, HydroSpace's focus model resolves to the sticky window (a workspace with windows
   always has a focused window), whereas i3 would focus the empty workspace.
 - Bind marks the pushed window as most recent child of the new workspace's floating container. `setFocus` marks the actual
   focus target afterwards, so MRU-based focus is not affected.
