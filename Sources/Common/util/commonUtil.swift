@@ -20,8 +20,9 @@ public func bugPrompt(_ __message: String = "", isDie: Bool = false, fileId: MyF
     let thread = Thread.current
     return """
         Please report to:
-            https://github.com/nikitabobko/AeroSpace/discussions/categories/potential-bugs
+            https://github.com/SeabertYuan/HydroSpace/issues
             Please describe what you did to trigger this error
+            HydroSpace is an unofficial fork. Do not report this error to upstream AeroSpace.
 
         Message: \(_message)
         Version: \(aeroSpaceAppVersion)
@@ -49,9 +50,9 @@ public func dieT<T>(_ __message: String = "", fileId: MyFileId = #myFileId) -> T
     if !isUnitTest && isServer {
         showMessageInGui(
             filenameIfConsoleApp: recursionDetectorDuringTermination
-                ? "aerospace-runtime-error-recursion.txt"
-                : "aerospace-runtime-error.txt",
-            title: "AeroSpace Runtime Error",
+                ? "hydrospace-runtime-error-recursion.txt"
+                : "hydrospace-runtime-error.txt",
+            title: "HydroSpace Runtime Error",
             message: message,
         )
     }

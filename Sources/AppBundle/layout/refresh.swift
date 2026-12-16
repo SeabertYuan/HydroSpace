@@ -197,17 +197,32 @@ private func layoutWorkspaces() async throws {
         workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
         try await workspace.layoutWorkspace()
     }
-    for workspace in Workspace.all where !workspace.isVisible {
-        let corner = monitorToOptimalHideCorner[workspace.workspaceMonitorInfo.rect.topLeftCorner] ?? .bottomRightCorner
-        for window in workspace.allLeafWindowsRecursive {
-            try await (window as! MacWindow).hideInCorner(corner) // todo as!
-        }
+    try await hideInvisibleWorkspaceWindows(monitorToOptimalHideCorner: monitorToOptimalHideCorner) { window, corner in
+        try await (window as! MacWindow).hideInCorner(corner) // todo as!
     }
     // Scratchpad windows don't belong to any monitor. Hide them in the corner of the main monitor
     let mainMonitor = mainMonitorInfo
     let scratchpadCorner = monitorToOptimalHideCorner[mainMonitor.rect.topLeftCorner] ?? .bottomRightCorner
     for window in scratchpadWindowsContainer.allLeafWindowsRecursive {
         try await (window as! MacWindow).hideInCorner(scratchpadCorner, on: mainMonitor) // todo as!
+    }
+}
+
+/// Both the workspace and window arrays are snapshots. A concurrent refresh can collect an empty workspace or move
+/// a window while `hide` suspends, so revalidate tree membership instead of force-unwrapping a stale monitor link.
+@MainActor
+func hideInvisibleWorkspaceWindows(
+    monitorToOptimalHideCorner: [Point: OptimalHideCorner],
+    hide: @MainActor (Window, OptimalHideCorner) async throws -> Void,
+) async throws {
+    for workspace in Workspace.all {
+        for window in workspace.allLeafWindowsRecursive {
+            try Task.checkCancellation()
+            guard !workspace.isVisible, window.nodeWorkspace === workspace,
+                  let monitor = workspace.nodeMonitorInfo else { continue }
+            let corner = monitorToOptimalHideCorner[monitor.rect.topLeftCorner] ?? .bottomRightCorner
+            try await hide(window, corner)
+        }
     }
 }
 

@@ -32,6 +32,10 @@ layoutRecursive (reserve space)  ->  buildDecorationsModel (pure)  ->  Decoratio
    - floating window borders.
    For accordions with bars only the active (most recent) child is recursed into, because the children overlap.
    Fullscreen workspaces have no tiling decorations. Invisible workspaces are not visited at all.
+   The renderer also supplies a native-window visibility predicate from WindowServer's on-screen window list:
+   hidden native windows have no borders/title bars, and accordions with no on-screen windows have no tab bars.
+   Cached layout rects alone aren't proof that a window is still visible (e.g. Show Desktop or native Space changes).
+   Inactive tab labels are retained while any window in the accordion is on-screen.
    - Color class resolution follows i3 `x_draw_decoration`: `focused` if the node is the focused node or inside it;
      else `focused-inactive` if it's the MRU child of its parent (i3 `focus_head` first) — or `focused-tab-title`
      for a non-leaf whose descendant is focused; else `unfocused`.
@@ -61,16 +65,22 @@ layoutRecursive (reserve space)  ->  buildDecorationsModel (pure)  ->  Decoratio
   Covers focus change, layout change, workspace switch, move, config reload, `enable off` (renders empty model).
 - `kAXTitleChangedNotification` (subscribed per window in `MacApp.swift`, best effort: a failed subscription doesn't
   prevent the window from being managed) → `titleChangedObs` → refetch that title, render. No layout pass.
-- Everything is a no-op in unit tests (`isUnitTest`), and when `decorations.enabled = false` the model is empty.
+- While decorations are enabled, a 250ms visibility check re-renders only when the on-screen native window IDs
+  change. Show Desktop doesn't reliably send AX or Space-change notifications; this removes orphan decorations and
+  restores them without running layout or moving windows. The task is canceled when decorations/the WM are disabled.
+- The AppKit renderer is a no-op in unit tests (`isUnitTest`); the pure model and visibility predicate are tested.
+  When `decorations.enabled = false` the model is empty.
 
 ## Trade-offs / known limitations
 
-- Overlays are click-through: clicking tabs doesn't focus them (future work: a separate clickable tab-bar panel).
+- The monitor overlay is click-through; separate title-cell panels handle tab/title clicks.
 - A window that doesn't accept the requested frame (min size, terminal cell rounding) may cover decorations.
 - Floating borders depend on `NSWindow.order(_:relativeTo:)` with a foreign window number; if macOS ever ignores
   it the ring ends up on top of normal windows (it's hollow, so only the 2px ring would overlap). Can be disabled with
   `floating-borders = false`.
-- `collectionBehavior = [.transient, .ignoresCycle]`: hidden by Mission Control, not part of window cycling.
+- `collectionBehavior = [.managed, .ignoresCycle]`: participates in Show Desktop and native Spaces like normal
+  windows, but isn't part of window cycling. Floating panels with no native target are ordered out, never raised
+  as standalone rings.
 - `urgent` colors are parsed but unused (no urgency hints on macOS).
 - i3 draws the indicator only for single-child split containers. Here it's drawn on every window in a `tiles`
   container, since AeroSpace always inserts the next window right after the focused one.

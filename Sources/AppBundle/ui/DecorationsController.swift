@@ -50,6 +50,8 @@ final class DecorationsController {
     private var clickPanels: [TitleClickPanel] = []
     private var pendingTitleRefresh: Set<OpaqueWindowId> = []
     private var titleRefreshTask: Task<(), Never>? = nil
+    private var visibilityTask: Task<(), Never>? = nil
+    private var lastOnScreenWindowIds: Set<UInt32>? = nil
 
     private init() {}
 
@@ -64,11 +66,55 @@ final class DecorationsController {
 
     func refresh() {
         if isUnitTest { return }
+        let enabled = TrayMenuModel.shared.isEnabled && config.decorations.enabled
+        if enabled {
+            startVisibilityUpdatesIfNeeded()
+        } else {
+            visibilityTask?.cancel()
+            visibilityTask = nil
+        }
+        refresh(onScreenWindowIds: enabled ? onScreenWindowIds() : nil)
+    }
+
+    private func refresh(onScreenWindowIds: Set<UInt32>?) {
+        lastOnScreenWindowIds = onScreenWindowIds
         let d = config.decorations
         let model = TrayMenuModel.shared.isEnabled && d.enabled
-            ? buildDecorationsModel(d, visibleWorkspaces: visibleWorkspaces, focusedNode: decorationsFocusedNode()) { [titles] in titles[$0.windowId] }
+            ? buildDecorationsModel(
+                d,
+                visibleWorkspaces: visibleWorkspaces,
+                focusedNode: decorationsFocusedNode(),
+                isWindowVisible: { window in
+                    // A failed WindowServer query must not permanently suppress decorations.
+                    guard let onScreenWindowIds else { return true }
+                    guard let window = window as? MacWindow,
+                          let nativeId = window.macApp.nativeWindowId(of: window.windowId) else { return false }
+                    return onScreenWindowIds.contains(nativeId)
+                },
+            ) { [titles] in titles[$0.windowId] }
             : .empty
         render(model, d)
+    }
+
+    /// Show Desktop doesn't reliably send AX or active-Space notifications. Observe native visibility independently
+    /// of layout so cached frames cannot leave borders and clickable tabs behind (and restoring windows restores them).
+    private func startVisibilityUpdatesIfNeeded() {
+        guard visibilityTask == nil else { return }
+        visibilityTask = Task.startUnstructured { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+                guard let self else { return }
+                let ids = self.onScreenWindowIds()
+                if ids != self.lastOnScreenWindowIds { self.refresh(onScreenWindowIds: ids) }
+            }
+        }
+    }
+
+    private func onScreenWindowIds() -> Set<UInt32>? {
+        // On-screen includes occluded windows: covering a tiled window must not remove its border or tab label.
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return nil }
+        return Set(windows.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value })
     }
 
     func fetchTitles(_ cm: CancellationMode) async throws {
@@ -190,8 +236,9 @@ private func configureOverlayPanel(_ panel: NSPanel) {
     panel.hidesOnDeactivate = false
     panel.isMovable = false
     panel.animationBehavior = .none
-    // Hidden by Mission Control, not part of cmd-` cycling
-    panel.collectionBehavior = [.transient, .ignoresCycle]
+    // Participate in Show Desktop and native Spaces like the windows being decorated. Transient panels can stay
+    // behind on the wallpaper when macOS moves normal windows away. Don't include overlays in cmd-` cycling.
+    panel.collectionBehavior = [.managed, .ignoresCycle]
     let view = NSView()
     view.wantsLayer = true
     panel.contentView = view
@@ -381,8 +428,9 @@ private final class FloatingBorderPanel: NSPanel {
         }
         if let nativeWindowId {
             order(.below, relativeTo: Int(nativeWindowId))
-        } else if !isVisible {
-            orderFrontRegardless()
+        } else {
+            // Never display an orphan ring when its target window no longer exists.
+            orderOut(nil)
         }
     }
 }

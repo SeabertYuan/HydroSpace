@@ -42,7 +42,16 @@ If you only plan to build the debug version of AeroSpace, you can run it from th
 -   `build-debug.sh` - Build debug build to `.debug` dir by using SPM. (Xcode is not involved)
 -   `test.sh` - Run tests.
 -   `swiftformat.sh` - Format the code.
--   `run-debug.sh` - Run AeroSpace.app debug build.
+-   `run-debug.sh` - Build and run the HydroSpace debug app. Quit the previous instance first (Ctrl-C, not Ctrl-Z).
+    The launcher refuses to start when another debug app is running, including suspended older builds. The app also
+    holds a process-lifetime lock per app identity/user, acquired before termination handlers, Accessibility prompts,
+    hotkeys or the socket are touched. Direct launches cannot replace the socket while leaving another instance's
+    overlays alive; rejecting a duplicate cannot run shutdown and disturb the active instance. A suspended process
+    retains its lock. The kernel releases it even after a forced exit. Debug and release use separate locks.
+    `ServerInstanceLockTest` exercises cross-process contention, suspension and forced-exit recovery.
+-   `WorkspaceTest.testHideLoop*` and `testCancelledHideLoopDoesNotContinueWithStaleSnapshot` cover workspaces
+    collected, windows moved, workspaces made visible, and refresh cancellation while the hide loop is suspended.
+    The loop must revalidate tree membership and visibility after suspension and never force-unwrap a stale monitor.
 -   `run-cli.sh` - Run `aerospace` in CLI. Arguments are forwarded to `aerospace` binary.
 -   `build-docs.sh` - Build the site and man pages to `.site` and `.man` dirs respectively.
 -   `build-shell-completion.sh` - Build shell completion to `.shell-completion`.

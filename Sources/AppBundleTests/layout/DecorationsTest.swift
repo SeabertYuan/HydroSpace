@@ -289,6 +289,62 @@ struct DecorationsTest {
         assertEquals(model().floatingBorders, [])
     }
 
+    @Test func testNoOrphanDecorationsOnShowDesktop() async throws {
+        enableDecorations { $0.titleBar = .normal }
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.layout = .accordion
+        let tiled = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer, rect: Rect(topLeftX: 100, topLeftY: 100, width: 300, height: 200))
+        assertTrue(tiled.focusWindow())
+        try await workspace.layoutWorkspace()
+        assertTrue(!model().workspaces.isEmpty)
+        assertTrue(!model().floatingBorders.isEmpty)
+
+        let hidden = buildDecorationsModel(
+            config.decorations, visibleWorkspaces: [workspace], focusedNode: tiled, isWindowVisible: { _ in false },
+        ) { _ in "cached title" }
+        assertEquals(hidden, .empty)
+        // No layout change is needed to restore decorations when the windows return.
+        assertTrue(!model().workspaces.isEmpty)
+        assertTrue(!model().floatingBorders.isEmpty)
+    }
+
+    @Test func testNativeVisibilityFiltersTiledBordersAndTitles() async throws {
+        enableDecorations { $0.titleBar = .normal }
+        let workspace = Workspace.get(byName: name)
+        let visible = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        try await workspace.layoutWorkspace()
+        let filtered = buildDecorationsModel(
+            config.decorations, visibleWorkspaces: [workspace], focusedNode: visible, isWindowVisible: { $0 === visible },
+        ) { _ in nil }
+        assertEquals(filtered.workspaces.singleOrNil()?.borders.map(\.windowId), [1])
+        assertEquals(filtered.workspaces.singleOrNil()?.titles.map(\.clickTarget), [1])
+    }
+
+    @Test func testNativeVisibilityKeepsInactiveTabLabels() async throws {
+        enableDecorations()
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.layout = .accordion
+        let active = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        assertTrue(active.focusWindow())
+        try await workspace.layoutWorkspace()
+        let filtered = buildDecorationsModel(
+            config.decorations, visibleWorkspaces: [workspace], focusedNode: active, isWindowVisible: { $0 === active },
+        ) { _ in nil }
+        assertEquals(filtered.workspaces.singleOrNil()?.titles.map(\.clickTarget), [1, 2])
+        assertEquals(filtered.workspaces.singleOrNil()?.borders.map(\.windowId), [1])
+    }
+
+    @Test func testEmptyWorkspaceHasNoDecorations() {
+        enableDecorations()
+        let workspace = Workspace.get(byName: name)
+        assertTrue(workspace.focusWorkspace())
+        assertEquals(model(), .empty)
+    }
+
     @Test func testTreeRepresentation() {
         let workspace = Workspace.get(byName: name)
         workspace.rootTilingContainer.apply {

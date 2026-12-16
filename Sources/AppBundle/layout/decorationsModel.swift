@@ -63,10 +63,11 @@ func buildDecorationsModel(
     _ d: DecorationsConfig,
     visibleWorkspaces: [Workspace],
     focusedNode: TreeNode?,
+    isWindowVisible: @escaping (Window) -> Bool = { _ in true },
     title: @escaping (Window) -> String?,
 ) -> DecorationsModel {
     guard d.enabled else { return .empty }
-    let builder = DecorationsModelBuilder(d: d, focusedNode: focusedNode, title: title)
+    let builder = DecorationsModelBuilder(d: d, focusedNode: focusedNode, isWindowVisible: isWindowVisible, title: title)
     var result = DecorationsModel()
     for workspace in visibleWorkspaces {
         var ws = WorkspaceDecorations(monitorRect: workspace.workspaceMonitorInfo.rect)
@@ -78,7 +79,7 @@ func buildDecorationsModel(
         if !ws.isEmpty { result.workspaces.append(ws) }
         if d.floatingBorders && d.borderWidth > 0 {
             for window in workspace.floatingWindowsContainer.children.filterIsInstance(of: Window.self) where window.lifeStatus.isInhabited {
-                guard let rect = window.lastKnownFloatingRect else { continue }
+                guard isWindowVisible(window), let rect = window.lastKnownFloatingRect else { continue }
                 result.floatingBorders.append(WindowBorderDecoration(
                     windowId: window.windowId,
                     outer: rect.outset(by: .all(CGFloat(d.borderWidth))),
@@ -95,13 +96,15 @@ func buildDecorationsModel(
 private struct DecorationsModelBuilder {
     let d: DecorationsConfig
     let focusedNode: TreeNode?
+    let isWindowVisible: (Window) -> Bool
     let title: (Window) -> String?
 
     @MainActor
     func visit(_ node: TreeNode, _ ws: inout WorkspaceDecorations) {
         switch node.tilingTreeNodeCasesOrDie() {
             case .window(let window):
-                guard let frame = window.lastAppliedLayoutPhysicalRect, let parent = window.parent as? TilingContainer else { return }
+                guard window.lifeStatus.isInhabited, isWindowVisible(window),
+                      let frame = window.lastAppliedLayoutPhysicalRect, let parent = window.parent as? TilingContainer else { return }
                 let insets = window.decorationInsets(d)
                 if insets.isZero { return }
                 let outer = frame.outset(by: insets)
@@ -130,7 +133,10 @@ private struct DecorationsModelBuilder {
                     for child in children { visit(child, &ws) }
                     return
                 }
-                guard let rect = container.lastAppliedLayoutPhysicalRect, !children.isEmpty else { return }
+                // Keep all tab labels while any window in the accordion is on-screen, but don't leave an orphan
+                // bar on Show Desktop or on a different native Space just because cached layout rects still exist.
+                guard let rect = container.lastAppliedLayoutPhysicalRect, !children.isEmpty,
+                      container.allInhabitedLeafWindowsRecursive.contains(where: isWindowVisible) else { return }
                 let orientation = container.orientation
                 let bar = Rect(
                     topLeftX: rect.minX,
