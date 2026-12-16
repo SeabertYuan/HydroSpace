@@ -62,7 +62,7 @@ struct WorkspaceTest {
         let workspace = Workspace.get(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
-        let task = Task { @MainActor in
+        let task = Task.startUnstructured { @MainActor in
             var hidden = 0
             do {
                 try await hideInvisibleWorkspaceWindows(monitorToOptimalHideCorner: [:]) { _, _ in
