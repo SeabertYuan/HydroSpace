@@ -21,14 +21,22 @@ final class ServerInstanceLock: Sendable {
     deinit { close(descriptor) }
 }
 
-@MainActor private var serverInstanceLock: ServerInstanceLock? = nil
+/// Keep the pre-rename fork's lock too: changing the bundle/socket identity must not let an older HydroSpace
+/// process keep its overlays alive beside the renamed app. These are locks only; never remove or take over sockets.
+func serverInstanceLockPaths(directory: URL, user: String) -> [String] {
+    let legacyAppId = isDebug ? "bobko.aerospace.debug" : "bobko.aerospace"
+    return [hydroSpaceAppId, legacyAppId].map { directory.appending(component: "\($0)-\(user).sock.lock").path }
+}
+
+@MainActor private var serverInstanceLocks: [ServerInstanceLock] = []
 
 /// Run before installing termination handlers or touching windows, config, hotkeys or the socket. A rejected second
 /// instance must not run normal shutdown, which would restore windows and overwrite the active instance's layout.
 @MainActor
 func acquireServerInstanceLockOrExit() {
     do {
-        serverInstanceLock = try ServerInstanceLock(path: socketPath + ".lock")
+        serverInstanceLocks = try serverInstanceLockPaths(directory: URL(filePath: "/tmp"), user: unixUserName)
+            .map { try ServerInstanceLock(path: $0) }
     } catch {
         let message = """
             HydroSpace could not acquire its single-instance lock: \(error).

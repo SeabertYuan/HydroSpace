@@ -48,6 +48,8 @@ If you only plan to build the debug version of HydroSpace, you can run it from t
     hotkeys or the socket are touched. Direct launches cannot replace the socket while leaving another instance's
     overlays alive; rejecting a duplicate cannot run shutdown and disturb the active instance. A suspended process
     retains its lock. The kernel releases it even after a forced exit. Debug and release use separate locks.
+    The renamed app also retains the pre-rename fork's corresponding lock so changing bundle IDs cannot bypass
+    the single-instance guarantee during upgrades; `run-debug.sh` checks both executable names for the same reason.
     `ServerInstanceLockTest` exercises cross-process contention, suspension and forced-exit recovery.
 -   `WorkspaceTest.testHideLoop*` and `testCancelledHideLoopDoesNotContinueWithStaleSnapshot` cover workspaces
     collected, windows moved, workspaces made visible, and refresh cancellation while the hide loop is suspended.

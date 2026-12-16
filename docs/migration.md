@@ -16,6 +16,11 @@ Back up your configuration before switching. These steps are manual; build and t
 | Client/server socket | `/tmp/io.github.seabertyuan.hydrospace-<user>.sock` |
 | Instance lock | `/tmp/<app-id>-<user>.sock.lock` (separate debug/release identities) |
 
+The renamed app also holds the corresponding pre-rename fork lock (`bobko.aerospace[.debug]`) for its process lifetime.
+This prevents the identity change from allowing an older HydroSpace build to run beside the renamed app and leave
+stale border panels behind. Lock contention rejects startup before any socket, window, hotkey, or shutdown handler is
+changed. Lockfiles are never unlinked; no legacy socket is deleted or reused.
+
 Before first launch, quit the old window manager yourself and disable its login item in macOS System Settings.
 Remove any manually configured old launch agent only after confirming what it launches.
 HydroSpace deliberately does not unregister or delete upstream login entries or the historical `bobko.aerospace.plist`.
@@ -68,7 +73,8 @@ There is no claimed public Homebrew tap; the local installer creates `seabertyua
 A case-insensitive `git grep aerospace` will still find:
 
 - Honest fork attribution in the README, contributor/legal docs, guide, and man-page author credits.
-- Legacy config filenames, the legacy startup matcher alias, compatibility tests/comments, and this migration document.
+- Legacy config filenames, the legacy startup matcher alias, pre-rename process/lock migration guards,
+  compatibility tests/comments, and this migration document.
 - Actual upstream issue URLs and upstream version history used to explain inherited behavior or deprecations.
   Issue numbers are not redirected to unrelated fork issues.
 - Third-party project URLs and discussion URLs whose actual names contain the upstream brand.
