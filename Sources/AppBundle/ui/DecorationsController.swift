@@ -220,7 +220,7 @@ private func decorationsFont(_ d: DecorationsConfig) -> NSFont {
     return d.font.isEmpty ? NSFont.systemFont(ofSize: size) : NSFont(name: d.font, size: size) ?? NSFont.systemFont(ofSize: size)
 }
 
-/// AeroSpace global rect (top-left origin) -> AppKit screen frame (bottom-left origin of the main monitor)
+/// HydroSpace global rect (top-left origin) -> AppKit screen frame (bottom-left origin of the main monitor)
 @MainActor
 private func appKitFrame(_ rect: Rect) -> CGRect {
     decorationLayerFrame(rect, in: Rect(topLeftX: 0, topLeftY: 0, width: 0, height: mainMonitorInfo.height))

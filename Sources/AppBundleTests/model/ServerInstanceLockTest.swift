@@ -72,6 +72,30 @@ struct ServerInstanceLockTest {
         }
     }
 
+    @Test func testRenamedAndPreRenameBuildsCannotRunTogether() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(component: "hydrospace-migration-lock-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let paths = serverInstanceLockPaths(directory: directory, user: "test-user")
+        #expect(paths.count == 2)
+        #expect(paths[0].contains("io.github.seabertyuan.hydrospace"))
+        #expect(paths[1].contains("bobko.aerospace")) // Pre-rename fork compatibility, never the active app identity.
+        do {
+            let old = try ServerInstanceLock(path: paths[1])
+            withExtendedLifetime(old) {
+                #expect(throws: POSIXError.self) { try paths.map { try ServerInstanceLock(path: $0) } }
+                // Failure on the second lock must release the first, not leave a partially acquired identity.
+                #expect(throws: Never.self) { try ServerInstanceLock(path: paths[0]) }
+            }
+        }
+        let renamed = try paths.map { try ServerInstanceLock(path: $0) }
+        withExtendedLifetime(renamed) {
+            for path in paths {
+                #expect(throws: POSIXError.self) { try ServerInstanceLock(path: path) }
+            }
+        }
+    }
+
     @Test func testDoesNotFollowSymlink() throws {
         let path = FileManager.default.temporaryDirectory.appending(component: "hydrospace-lock-test-\(UUID().uuidString)").path
         let target = path + ".target"

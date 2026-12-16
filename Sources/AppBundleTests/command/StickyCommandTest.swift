@@ -127,7 +127,7 @@ struct StickyCommandTest {
         TestWindow.new(id: 1, parent: a.floatingWindowsContainer, rect: stickyRect)
         assertTrue(TestWindow.new(id: 2, parent: a.rootTilingContainer).focusWindow())
         assertEquals(await runStickyTestCmd("sticky --window-id 1 enable").exitCode.rawValue, 0)
-        // The sticky window is the only window of the empty workspace. AeroSpace always focuses a window if there is one
+        // The sticky window is the only window of the empty workspace. HydroSpace always focuses a window if there is one
         assertEquals(await runStickyTestCmd("workspace b").exitCode.rawValue, 0)
         assertEquals(b.floatingWindows.map(\.windowId), [1])
         assertEquals(globalFocus.workspace, b)

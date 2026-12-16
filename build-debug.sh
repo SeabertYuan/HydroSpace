@@ -7,8 +7,8 @@ swift build --build-tests "$@"
 bin_path="$(swift build "$@" --show-bin-path)"
 
 rm -rf .debug && mkdir .debug
-cp -r "$bin_path/aerospace" .debug
-cp -r "$bin_path/AeroSpaceApp" .debug
+cp -r "$bin_path/hydrospace" .debug
+cp -r "$bin_path/HydroSpaceApp" .debug
 
 ############
 ### Done ###

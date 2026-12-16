@@ -5,9 +5,9 @@
 1. "Switching displays from a smaller one to a bigger one leaves the area as if it were the size of the smaller display."
    Example: you go from the built-in display of a MacBook (1728x1117 pt) to an Apple Studio Display (2560x1440 pt),
    and the Studio Display is now the only display. The tiling layout still fills only a 1728x1117-ish area in the
-   top-left corner. Windows of invisible workspaces, which AeroSpace "hides" in the bottom-right corner of the monitor,
+   top-left corner. Windows of invisible workspaces, which HydroSpace "hides" in the bottom-right corner of the monitor,
    poke out in the middle of the screen at the old bottom-right corner. In the screenshot from the report, Firefox
-   shows up at about (1800, 1165). `aerospace list-monitors` showed the right name, because it reads `NSScreen.screens`
+   shows up at about (1800, 1165). `hydrospace list-monitors` showed the right name, because it reads `NSScreen.screens`
    directly. The layout didn't.
 2. "Hotplugging my display is broken": plugging and unplugging the external display.
 
@@ -53,7 +53,7 @@ They are not HydroSpace regressions. The borders/decorations feature only consum
    the workspaces of the built-in display jumped to the external display.
 7. **Floating windows stayed off-screen** after their display was removed or the resolution shrank. Floating windows
    were moved only if they were on a different monitor than their workspace.
-8. **Decorations panels didn't follow main-display changes.** Panels convert AeroSpace coordinates to AppKit
+8. **Decorations panels didn't follow main-display changes.** Panels convert HydroSpace coordinates to AppKit
    coordinates with a y-flip that uses the main monitor height (`appKitFrame`). But `DecorationsController.render`
    skipped re-rendering if the model didn't change, even when the main monitor height had changed. macOS can also move
    the panels itself when a display is removed.
@@ -135,7 +135,7 @@ With the old `Monitor.swift`, the outdated-`MonitorInfo` test crashes with SIGSE
 ## Manual hotplug checklist
 
 After each step, check:
-- `aerospace list-monitors` shows the new configuration.
+- `hydrospace list-monitors` shows the new configuration.
 - The tiling layout fills each screen.
 - No window pokes out of a corner in the middle of a screen.
 - Tab bars and borders line up with their windows.
@@ -146,7 +146,7 @@ Steps:
 1. Laptop only → plug in the external display (built-in display stays main). The new display gets an empty
    workspace, and the laptop layout doesn't change.
 2. Unplug it again. The workspace that was focused on the external display shows up on the laptop. The other
-   workspaces of the external display are reachable with `aerospace workspace <name>`, laid out at the laptop size.
+   workspaces of the external display are reachable with `hydrospace workspace <name>`, laid out at the laptop size.
 3. Make the external display the main display (System Settings → Displays → drag the menu bar), then unplug and
    replug it.
 4. Clamshell: with the external display connected, close the lid. Then open it again.

@@ -1,11 +1,11 @@
 ====
-AeroSpace is an i3-like tiling window manager for macOS
+HydroSpace is an i3-like tiling window manager for macOS
 
-*Project homepage*: https://github.com/nikitabobko/AeroSpace
+*Project homepage*: https://github.com/SeabertYuan/HydroSpace
 
 image:assets/icon.png[300,300,float="right"]
 
-* xref:guide.adoc[AeroSpace Guide]
-* xref:commands.adoc[AeroSpace Commands]
-* xref:goodies.adoc[AeroSpace Goodies]
+* xref:guide.adoc[HydroSpace Guide]
+* xref:commands.adoc[HydroSpace Commands]
+* xref:goodies.adoc[HydroSpace Goodies]
 ====

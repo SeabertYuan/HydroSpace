@@ -1,0 +1,374 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5589F49B2819D18963EE2348 /* default-config.toml in Resources */ = {isa = PBXBuildFile; fileRef = D440096D4C4534FEB7849295 /* default-config.toml */; };
+		A0A35887B307003537FABA04 /* AppBundle in Frameworks */ = {isa = PBXBuildFile; productRef = 29EC979418CD66A72A50B40C /* AppBundle */; };
+		CF11B843F56A01CECDE0BFA2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 44EBDD9CC7C2BD83A22A7DD1 /* Assets.xcassets */; };
+		E2E8A4EB2237D948B4E78423 /* HydroSpaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24561C11BB1DC9BAAF5FF3D9 /* HydroSpaceApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0853FFC6A6BA72673F5200C1 /* hydrospace-package-symlink */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "hydrospace-package-symlink"; path = "hydrospace-package-symlink"; sourceTree = SOURCE_ROOT; };
+		24561C11BB1DC9BAAF5FF3D9 /* HydroSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HydroSpaceApp.swift; sourceTree = "<group>"; };
+		44EBDD9CC7C2BD83A22A7DD1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AC58DC69E39BBEFA216A3454 /* HydroSpace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HydroSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D440096D4C4534FEB7849295 /* default-config.toml */ = {isa = PBXFileReference; path = "default-config.toml"; sourceTree = "<group>"; };
+		F3D1D36747C3D3A7BB4DD843 /* HydroSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HydroSpace.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8461ABAC780227EB5D34C867 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A0A35887B307003537FABA04 /* AppBundle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0667E23494607396B8652007 /* resources */ = {
+			isa = PBXGroup;
+			children = (
+				44EBDD9CC7C2BD83A22A7DD1 /* Assets.xcassets */,
+				F3D1D36747C3D3A7BB4DD843 /* HydroSpace.entitlements */,
+			);
+			name = resources;
+			path = ../resources;
+			sourceTree = "<group>";
+		};
+		218D37C541D10A54FF58B190 = {
+			isa = PBXGroup;
+			children = (
+				48F3E3AE5F7F905337E6967C /* config-examples */,
+				B51FE8C142E6F72B69BD9C74 /* HydroSpaceApp */,
+				6B51C005A63E492C1147E0E4 /* Packages */,
+				0667E23494607396B8652007 /* resources */,
+				C503DCCAD880079C4D21462A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		48F3E3AE5F7F905337E6967C /* config-examples */ = {
+			isa = PBXGroup;
+			children = (
+				D440096D4C4534FEB7849295 /* default-config.toml */,
+			);
+			name = "config-examples";
+			path = "../docs/config-examples";
+			sourceTree = "<group>";
+		};
+		6B51C005A63E492C1147E0E4 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				0853FFC6A6BA72673F5200C1 /* hydrospace-package-symlink */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		B51FE8C142E6F72B69BD9C74 /* HydroSpaceApp */ = {
+			isa = PBXGroup;
+			children = (
+				24561C11BB1DC9BAAF5FF3D9 /* HydroSpaceApp.swift */,
+			);
+			name = HydroSpaceApp;
+			path = ../Sources/HydroSpaceApp;
+			sourceTree = "<group>";
+		};
+		C503DCCAD880079C4D21462A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AC58DC69E39BBEFA216A3454 /* HydroSpace.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		48B3780F74FDBC632A75B175 /* HydroSpace */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3E3CC45C7CA78AEFFD83EF45 /* Build configuration list for PBXNativeTarget "HydroSpace" */;
+			buildPhases = (
+				3589B341E46DC62F1D0488D1 /* Sources */,
+				571B3FB35CE8C83C21524887 /* Resources */,
+				8461ABAC780227EB5D34C867 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HydroSpace;
+			packageProductDependencies = (
+				29EC979418CD66A72A50B40C /* AppBundle */,
+			);
+			productName = HydroSpace;
+			productReference = AC58DC69E39BBEFA216A3454 /* HydroSpace.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		07A1A2A5A583EDF3D4BDD4B2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = DBAB8B14D8D15C0516F61E53 /* Build configuration list for PBXProject "HydroSpace" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 218D37C541D10A54FF58B190;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				9DCEC9AC3200DEE6F9DCC5D5 /* XCLocalSwiftPackageReference "hydrospace-package-symlink" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C503DCCAD880079C4D21462A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				48B3780F74FDBC632A75B175 /* HydroSpace */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		571B3FB35CE8C83C21524887 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF11B843F56A01CECDE0BFA2 /* Assets.xcassets in Resources */,
+				5589F49B2819D18963EE2348 /* default-config.toml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3589B341E46DC62F1D0488D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E2E8A4EB2237D948B4E78423 /* HydroSpaceApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1D202E8A37F3A51AAB41C7FE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "$(HYDROSPACE_CODE_SIGN_IDENTITY)";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HYDROSPACE_CODE_SIGN_IDENTITY = "hydrospace-codesign-certificate";
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = "0.0.0-SNAPSHOT";
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6;
+				TOOLCHAINS = org.swift.642202610261a;
+			};
+			name = Release;
+		};
+		2126035204D0C414D4AFD573 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ../resources/HydroSpace.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = "$(inherited) $(HYDROSPACE_BUILD_INFO_LDFLAGS)";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.seabertyuan.hydrospace;
+				PRODUCT_NAME = HydroSpace;
+				SDKROOT = macosx;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+			};
+			name = Release;
+		};
+		BC458774992E5AFDC513A1AA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "$(HYDROSPACE_CODE_SIGN_IDENTITY)";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HYDROSPACE_CODE_SIGN_IDENTITY = "hydrospace-codesign-certificate";
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = "0.0.0-SNAPSHOT";
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6;
+				TOOLCHAINS = org.swift.642202610261a;
+			};
+			name = Debug;
+		};
+		CC22E85500856A5709578EB8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = ../resources/HydroSpace.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.seabertyuan.hydrospace.debug;
+				PRODUCT_NAME = "HydroSpace-Debug";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3E3CC45C7CA78AEFFD83EF45 /* Build configuration list for PBXNativeTarget "HydroSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC22E85500856A5709578EB8 /* Debug */,
+				2126035204D0C414D4AFD573 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DBAB8B14D8D15C0516F61E53 /* Build configuration list for PBXProject "HydroSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC458774992E5AFDC513A1AA /* Debug */,
+				1D202E8A37F3A51AAB41C7FE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		9DCEC9AC3200DEE6F9DCC5D5 /* XCLocalSwiftPackageReference "hydrospace-package-symlink" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "hydrospace-package-symlink";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		29EC979418CD66A72A50B40C /* AppBundle */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppBundle;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 07A1A2A5A583EDF3D4BDD4B2 /* Project object */;
+}

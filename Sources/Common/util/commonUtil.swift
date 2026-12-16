@@ -2,7 +2,7 @@ import AppKit
 import Darwin
 import Foundation
 
-public let socketPath = "/tmp/\(aeroSpaceAppId)-\(unixUserName).sock"
+public let socketPath = "/tmp/\(hydroSpaceAppId)-\(unixUserName).sock"
 public let unixUserName = NSUserName()
 public let mainModeId = "main"
 
@@ -25,7 +25,7 @@ public func bugPrompt(_ __message: String = "", isDie: Bool = false, fileId: MyF
             HydroSpace is an unofficial fork. Do not report this error to upstream AeroSpace.
 
         Message: \(_message)
-        Version: \(aeroSpaceAppVersion)
+        Version: \(hydroSpaceAppVersion)
         Git hash: \(gitHash)
         refreshSessionEvent: \(refreshSessionEvent.prettyDescription)
         Date: \(Date.now)

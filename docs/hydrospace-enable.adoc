@@ -1,0 +1,37 @@
+= hydrospace-enable(1)
+include::util/man-attributes.adoc[]
+:manname: hydrospace-enable
+// tag::purpose[]
+:manpurpose: Temporarily disable window management
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+hydrospace enable [-h|--help] toggle
+hydrospace enable [-h|--help] on [--fail-if-noop]
+hydrospace enable [-h|--help] off [--fail-if-noop]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+When you disable HydroSpace, windows from currently invisible workspaces will be placed to the visible area of the screen
+
+Key events are not intercepted when HydroSpace is disabled
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--fail-if-noop:: Exit with non-zero exit code if already in the requested mode
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

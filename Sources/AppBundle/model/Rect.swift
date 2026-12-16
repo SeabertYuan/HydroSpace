@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-struct Rect: Withable, AeroAny {
+struct Rect: Withable, HydroAny {
     var topLeftX: CGFloat
     var topLeftY: CGFloat
 

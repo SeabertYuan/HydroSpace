@@ -1,10 +1,11 @@
 # LICENSE
 
-The AeroSpace itself is licensed under MIT. See [LICENSE](./LICENSE.txt) for the full license text.
+HydroSpace is an unofficial fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace), licensed under MIT.
+Original upstream copyright notices are preserved. See [LICENSE](./LICENSE.txt) for the full license text.
 
 ## Bundled dependencies and materials
 
-AeroSpace bundles the following dependencies and uses the following materials:
+HydroSpace bundles the following dependencies and uses the following materials:
 
 **HotKey**.
 [HotKey GitHub link](https://github.com/soffes/HotKey).

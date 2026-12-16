@@ -31,7 +31,7 @@ private let debounceDelay: Duration = .milliseconds(200)
 @MainActor func syncConfigFileWatcher() {
     currentWatchers = []
     if !config.autoReloadConfig { return }
-    // HydroSpace: watch every merged config file (HydroSpace + AeroSpace)
+    // HydroSpace: watch every merged config file (HydroSpace + legacy AeroSpace)
     for url in allConfigUrls {
         guard let watcher = ConfigFileWatcher(url: url, onChange: onConfigFileChanged) else { continue }
         currentWatchers.append(watcher)

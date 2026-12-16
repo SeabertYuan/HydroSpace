@@ -3,7 +3,7 @@ import AppKit
 import Common
 import Testing
 
-private let testAppBundleId = "bobko.AeroSpace.test-app"
+private let testAppBundleId = "io.github.seabertyuan.hydrospace.test-app"
 
 @MainActor
 @Suite(.serializedGlobally)

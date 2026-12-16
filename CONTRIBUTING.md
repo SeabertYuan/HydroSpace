@@ -1,64 +1,26 @@
-# Contributing
+# Contributing to HydroSpace
 
-The main and the most important rule: **read the room!**
+HydroSpace is an unofficial fork of [AeroSpace](https://github.com/nikitabobko/AeroSpace).
+Please keep fork bug reports and feature requests in [HydroSpace Issues](https://github.com/SeabertYuan/HydroSpace/issues).
+Do not send HydroSpace reports or patches to upstream maintainers.
 
-* Does your patch look like typical commit in the repo?
-* Does your commit message look like typical commit message in the repo?
-* Does your test look like typical test in the repo?
-* etc.
+## Bugs and feature ideas
 
-## Submiting bugs and feature ideas
+Search existing issues before opening a new one. For bug reports, include:
 
-Submit bugs to https://github.com/nikitabobko/AeroSpace/discussions/categories/potential-bugs
+- `hydrospace --version` and macOS version
+- A minimal configuration (remove private information)
+- Steps to reproduce, expected behavior, and actual behavior
+- `hydrospace debug-windows` output for window-handling problems, reviewed for private window titles
+- Screenshots or videos when useful
 
-Submit feature ideas to https://github.com/nikitabobko/AeroSpace/discussions/categories/feature-ideas
+For feature requests, explain the use case, alternatives, proposed commands, and relevant documentation from other window managers.
 
-Rules:
-* Search for duplicates (in GitHub Issues and Discussions) before creating a new discussion
-* Upvote for issues/discussions that you find useful
+## Code and documentation
 
-**Consider including in bug reports**
+Open a pull request against [this fork](https://github.com/SeabertYuan/HydroSpace/pulls).
+Follow nearby code and test conventions, add regression tests, and run the checks described in
+[dev-docs/development.md](dev-docs/development.md). Documentation lives in `docs/`; workflow tips belong in
+[the Goodies page](docs/goodies.adoc).
 
-* `aerospace debug-windows` output, if the problem is about handling some windows
-* Screenshots of problematic windows
-* Videos of problematic windows
-* What did you try to resolve the issue?
-* Your config
-* AeroSpace version
-* macOS version
-
-**Consider including in feature request**
-
-* Use cases!
-* Alternative approaches
-* Links to docs of similar features in other window managers that you know
-* Synopsis, if you suggest a new command
-* Mental model description
-
-## Submiting code
-
-There are 2 options:
-1. Send email patches to: `echo YWVyb3NwYWNlLXBhdGNoZXNAYm9ia28ueHl6Cg== | base64 --decode`
-2. Send GitHub PRs
-
-**License Agreement**. By contributing changes to this repository, you agree to license your contributions under the MIT license.
-
-Maintainers can apply your patch with arbitrary modifications.
-
-## Spread the word
-
-Do you like the project? Does AeroSpace finally fix your problems with windows management on macOS? Good to hear it!
-
-* Spread the word in social networks! (Don't forget to share the link :) )
-* Talk about AeroSpace to your colleagues and friends
-* Write a blogpost about your workflows
-* Record a YouTube video
-
-## Share your workflow and tips
-
-Submit your tips to [the Goodies page](https://nikitabobko.github.io/AeroSpace/goodies). The source code of the page can be found in `./docs` directory
-
-## Support the project financially
-
-Supporting the project financially counts as a contribution (even if it's just a $1/month).
-You can sponsor the project on GitHub Sponsors page: https://github.com/sponsors/nikitabobko
+By contributing, you agree to license your changes under the MIT license. Preserve existing copyright and third-party attribution.

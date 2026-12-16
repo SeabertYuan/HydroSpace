@@ -1,16 +1,16 @@
-# Place a copy of this config to ~/.aerospace.toml
-# After that, you can edit ~/.aerospace.toml to your liking
+# Place a copy of this config to ~/.hydrospace.toml
+# After that, you can edit ~/.hydrospace.toml to your liking
 
 # Config version for compatibility and deprecations
-# See: https://nikitabobko.github.io/AeroSpace/guide#config-version
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#config-version
 # Fallback value (if you omit the key): config-version = 1
 config-version = 2
 
-# You can use it to add commands that run after AeroSpace startup.
-# Available commands : https://nikitabobko.github.io/AeroSpace/commands
+# You can use it to add commands that run after HydroSpace startup.
+# Available commands : https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc
 after-startup-command = []
 
-# Start AeroSpace at login
+# Start HydroSpace at login
 start-at-login = false
 
 # Automatically reload the config when the config file is saved
@@ -20,14 +20,14 @@ auto-reload-config = false
 # HydroSpace: keep the window tree (workspaces, layouts, floating windows, scratchpad, sticky windows) across
 # HydroSpace restarts, like i3 'restart'. Only windows that stay open while HydroSpace restarts are restored
 # (not after a reboot or an app relaunch).
-# See: https://nikitabobko.github.io/AeroSpace/guide#persist-layout
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#persist-layout
 persist-layout = true
 
-# Normalizations. See: https://nikitabobko.github.io/AeroSpace/guide#normalization
+# Normalizations. See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#normalization
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# See: https://nikitabobko.github.io/AeroSpace/guide#layouts
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#layouts
 # The 'accordion-padding' specifies the size of accordion padding
 # You can set 0 to disable the padding feature
 accordion-padding = 30
@@ -42,14 +42,14 @@ default-root-container-orientation = 'auto'
 
 # Mouse follows focus when focused monitor changes
 # Drop it from your config, if you don't like this behavior
-# See https://nikitabobko.github.io/AeroSpace/guide#on-focus-changed-callbacks
-# See https://nikitabobko.github.io/AeroSpace/commands#move-mouse
+# See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#on-focus-changed-callbacks
+# See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#move-mouse
 # Fallback value (if you omit the key): on-focused-monitor-changed = []
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
 # You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
-# Also see: https://nikitabobko.github.io/AeroSpace/goodies#disable-hide-app
+# Also see: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/goodies.adoc#disable-hide-app
 automatically-unhide-macos-hidden-apps = false
 
 # List of workspaces that should stay alive even when they contain no windows,
@@ -61,14 +61,14 @@ persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B",
                          "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
 
 # A callback that runs every time binding mode changes
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
-# See: https://nikitabobko.github.io/AeroSpace/commands#mode
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#binding-modes
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#mode
 on-mode-changed = ""
 
 focus-follows-mouse.enabled = false
 
 # Possible values: (qwerty|dvorak|colemak)
-# See https://nikitabobko.github.io/AeroSpace/guide#key-mapping
+# See https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#key-mapping
 key-mapping.preset = 'qwerty'
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*).
@@ -78,7 +78,7 @@ key-mapping.preset = 'qwerty'
 #                 In this example, 24 is a default value when there is no match.
 #                 Monitor pattern is the same as for 'workspace-to-monitor-force-assignment'.
 #                 See:
-#                 https://nikitabobko.github.io/AeroSpace/guide#assign-workspaces-to-monitors
+#                 https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#assign-workspaces-to-monitors
 gaps.inner.horizontal = 0
 gaps.inner.vertical =   0
 gaps.outer.left =       0
@@ -88,7 +88,7 @@ gaps.outer.right =      0
 
 # The size of a window that is shown with 'scratchpad-show' for the first time after it was moved
 # to the scratchpad. In percent of the monitor size. 0 means "keep the window's own size"
-# See: https://nikitabobko.github.io/AeroSpace/guide#scratchpad
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#scratchpad
 scratchpad.window-width-percent = 50
 scratchpad.window-height-percent = 75
 # Windows shown with 'scratchpad-show' are sticky: they follow you when you switch workspaces on their monitor
@@ -96,7 +96,7 @@ scratchpad.window-height-percent = 75
 scratchpad.sticky = true
 
 # HydroSpace: i3/sway-style window decorations: borders, title bars, and tab/stack bars for accordions.
-# Disabled by default. See: https://nikitabobko.github.io/AeroSpace/guide#decorations
+# Disabled by default. See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#decorations
 [decorations]
     enabled = false
     border-width = 2                       # i3 'default_border pixel 2'. 0 means no borders
@@ -118,7 +118,7 @@ scratchpad.sticky = true
     urgent =           { border = '#2f343a', background = '#900000', text = '#ffffff', indicator = '#900000', child-border = '#900000' }
 
 # 'main' binding mode declaration
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#binding-modes
 # 'main' binding mode must be always presented
 # Fallback value (if you omit the key): mode.main.binding = {}
 [mode.main.binding]
@@ -138,35 +138,35 @@ scratchpad.sticky = true
 
     # All possible modifiers: cmd, alt, ctrl, shift
 
-    # All possible commands: https://nikitabobko.github.io/AeroSpace/commands
+    # All possible commands: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#exec-and-forget
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#exec-and-forget
     # You can uncomment the following lines to open up terminal with alt + enter shortcut
     # (like in i3)
     # alt-enter = '''exec-and-forget osascript -e \
     # 'tell application "Terminal" to tell (do script) to activate' '''
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#layout
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#layout
     alt-slash = 'layout tiles horizontal vertical'
     alt-comma = 'layout accordion horizontal vertical'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#focus
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#focus
     alt-h = 'focus left'
     alt-j = 'focus down'
     alt-k = 'focus up'
     alt-l = 'focus right'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#move
     alt-shift-h = 'move left'
     alt-shift-j = 'move down'
     alt-shift-k = 'move up'
     alt-shift-l = 'move right'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#resize
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#resize
     alt-minus = 'resize smart -50'
     alt-equal = 'resize smart +50'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#workspace
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#workspace
     alt-1 = 'workspace 1'
     alt-2 = 'workspace 2'
     alt-3 = 'workspace 3'
@@ -199,7 +199,7 @@ scratchpad.sticky = true
     alt-y = 'workspace Y'
     alt-z = 'workspace Z'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#move-node-to-workspace
     alt-shift-1 = 'move-node-to-workspace 1'
     alt-shift-2 = 'move-node-to-workspace 2'
     alt-shift-3 = 'move-node-to-workspace 3'
@@ -232,16 +232,16 @@ scratchpad.sticky = true
     alt-shift-y = 'move-node-to-workspace Y'
     alt-shift-z = 'move-node-to-workspace Z'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#workspace-back-and-forth
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#workspace-back-and-forth
     alt-tab = 'workspace-back-and-forth'
-    # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#move-workspace-to-monitor
     alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
 
-    # See: https://nikitabobko.github.io/AeroSpace/commands#mode
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#mode
     alt-shift-semicolon = 'mode service'
 
 # 'service' binding mode declaration.
-# See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
+# See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/guide.adoc#binding-modes
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
     r = ['flatten-workspace-tree', 'mode main'] # reset layout
@@ -249,7 +249,7 @@ scratchpad.sticky = true
     backspace = ['close-all-windows-but-current', 'mode main']
 
     # HydroSpace: toggle the sticky flag of the floating window (i3 'sticky toggle')
-    # See: https://nikitabobko.github.io/AeroSpace/commands#sticky
+    # See: https://github.com/SeabertYuan/HydroSpace/blob/main/docs/commands.adoc#sticky
     s = ['sticky toggle', 'mode main']
 
     alt-shift-h = ['join-with left', 'mode main']

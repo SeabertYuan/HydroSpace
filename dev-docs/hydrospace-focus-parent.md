@@ -1,10 +1,10 @@
 # HydroSpace: i3-like `focus parent` / `focus child`
 
-User docs: `docs/aerospace-focus.adoc`. Tests: `Sources/AppBundleTests/command/FocusParent*Test.swift`.
+User docs: `docs/hydrospace-focus.adoc`. Tests: `Sources/AppBundleTests/command/FocusParent*Test.swift`.
 
 ## Model
 
-In i3, focus can be on any container. In AeroSpace, focus was always a window (or an empty workspace), and macOS
+In i3, focus can be on any container. In HydroSpace, focus was always a window (or an empty workspace), and macOS
 can only focus windows anyway. HydroSpace adds an optional **selected container** on top of the focused window:
 
 ```
@@ -21,7 +21,7 @@ The selection lives in `focus.swift` next to `_focus` (`_selectedContainer`), bu
 - Selecting a container is not a "focus change": `on-focus-changed`, `focus-changed` subscription events,
   `focus-back-and-forth` history and `prevFocus` are untouched. The macOS focus is not touched either.
 - `LiveFocus.selectedContainerOrNil` is only filled in by `globalFocus`. Targets resolved from `--window-id`,
-  `--workspace`, `AEROSPACE_WINDOW_ID`, `AEROSPACE_WORKSPACE` never have a selection, so scripts that address a
+  `--workspace`, `HYDROSPACE_WINDOW_ID`, `HYDROSPACE_WORKSPACE` never have a selection, so scripts that address a
   specific window keep addressing that window.
 
 ## Validity / reset rules
@@ -53,7 +53,7 @@ Normalization (`normalizeContainers.swift`) can flatten/unbind containers. No sp
 
 - `focus parent`: start from the selected container (or the window), go to the closest *alive* ancestor
   container, skipping transparent `mustBeFlattened` containers. Like i3, you can't go above the workspace level.
-  In AeroSpace, the root container *is* the workspace level (`layout` of the root is the workspace layout), so the
+  In HydroSpace, the root container *is* the workspace level (`layout` of the root is the workspace layout), so the
   topmost selectable containers are the children of the root container. Floating windows have no parent container.
 - `focus child`: one level down along the path to the focused window (= the most recently focused leaf of the
   container, because focusing a window makes it the MRU child). Selecting the window itself clears the selection.
@@ -71,7 +71,7 @@ Normalization (`normalizeContainers.swift`) can flatten/unbind containers. No sp
 | `split`                                      | wraps the container in a new container                                    |
 | `resize`                                     | resizes the container                                                     |
 | `layout`                                     | changes the layout of the *parent* of the selected container (exactly i3's `con_set_layout` behavior; same rule as for windows: "the layout of a node is the layout of its parent"). `layout floating` fails |
-| `close`, `fullscreen`, `macos-native-*`      | act on the focused window (deliberate: i3's `kill` closes every window in the container, which is too destructive on macOS, and AeroSpace's fullscreen is a window property) |
+| `close`, `fullscreen`, `macos-native-*`      | act on the focused window (deliberate: i3's `kill` closes every window in the container, which is too destructive on macOS, and HydroSpace's fullscreen is a window property) |
 | `list-windows --focused`                     | still the focused window                                                  |
 
 ## Known limitations
@@ -80,4 +80,4 @@ Normalization (`normalizeContainers.swift`) can flatten/unbind containers. No sp
 - Selection changes don't emit an event. The borders feature should redraw on every refresh/layout (each command
   run triggers `layoutWorkspaces`).
 - Entering an accordion with `focus <direction>` along its orientation lands on the edge window, not on the MRU tab
-  (pre-existing AeroSpace behaviour, unrelated to this feature).
+  (pre-existing HydroSpace behaviour, unrelated to this feature).

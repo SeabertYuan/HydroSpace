@@ -31,7 +31,7 @@ struct LegacyWindowDetectedCallbackMatcher: Withable, Equatable {
     var appNameRegexSubstring: CaseInsensitiveRegex?
     var windowTitleRegexSubstring: CaseInsensitiveRegex?
     var workspace: String?
-    var duringAeroSpaceStartup: Bool?
+    var duringHydroSpaceStartup: Bool?
 
     var debugJson: Json {
         var resultParts: [String] = []
@@ -47,8 +47,8 @@ struct LegacyWindowDetectedCallbackMatcher: Withable, Equatable {
         if let workspace {
             resultParts.append("workspace=\"\(workspace)\"")
         }
-        if let duringAeroSpaceStartup {
-            resultParts.append("duringAeroSpaceStartup=\(duringAeroSpaceStartup)")
+        if let duringHydroSpaceStartup {
+            resultParts.append("duringHydroSpaceStartup=\(duringHydroSpaceStartup)")
         }
         return .string(resultParts.joined(separator: ", "))
     }
@@ -78,7 +78,9 @@ private let matcherParsers: [String: any ParserProtocol<LegacyWindowDetectedCall
     "workspace": Parser(\.workspace, upcast(parseString)),
     "app-name-regex-substring": Parser(\.appNameRegexSubstring, upcast(parseCasInsensitiveRegex)),
     "window-title-regex-substring": Parser(\.windowTitleRegexSubstring, upcast(parseCasInsensitiveRegex)),
-    "during-aerospace-startup": Parser(\.duringAeroSpaceStartup, upcast(parseBool)),
+    "during-hydrospace-startup": Parser(\.duringHydroSpaceStartup, upcast(parseBool)),
+    // Legacy config compatibility. New configs should use during-hydrospace-startup.
+    "during-aerospace-startup": Parser(\.duringHydroSpaceStartup, upcast(parseBool)),
 ]
 
 private func upcast<T>(

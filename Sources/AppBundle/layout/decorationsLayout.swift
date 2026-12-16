@@ -115,7 +115,7 @@ func decorationBorderStrips(outer: Rect, inner: Rect, indicator: DecorationIndic
     ].filter { $0.0.width > 0 && $0.0.height > 0 }
 }
 
-/// Converts global AeroSpace coordinates (top-left origin, y goes down) to the coordinates local to an AppKit
+/// Converts global HydroSpace coordinates (top-left origin, y goes down) to the coordinates local to an AppKit
 /// layer that covers `container` (bottom-left origin, y goes up)
 func decorationLayerFrame(_ rect: Rect, in container: Rect) -> CGRect {
     CGRect(

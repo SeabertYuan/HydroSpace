@@ -1,7 +1,7 @@
 # HydroSpace: i3-like scratchpad
 
-User-facing docs: `docs/guide.adoc#scratchpad`, `docs/aerospace-move-node-to-scratchpad.adoc`,
-`docs/aerospace-scratchpad-show.adoc`, `docs/aerospace-list-windows.adoc` (`--scratchpad`).
+User-facing docs: `docs/guide.adoc#scratchpad`, `docs/hydrospace-move-node-to-scratchpad.adoc`,
+`docs/hydrospace-scratchpad-show.adoc`, `docs/hydrospace-list-windows.adoc` (`--scratchpad`).
 
 ## Model
 
@@ -56,7 +56,7 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
 - `list-windows --scratchpad` - hidden + shown scratchpad windows; combinable with `--pid`, `--app-bundle-id`, formatting flags.
   `--all`/`--monitor`/`--workspace` never include hidden windows. `%{window-layout}` = `scratchpad` for hidden windows,
   workspace/monitor vars are `NULL-WORKSPACE`/`NULL-MONITOR`.
-- `resolveTargetOrReportError` reports a dedicated error when `--window-id`/`AEROSPACE_WINDOW_ID` points to a hidden
+- `resolveTargetOrReportError` reports a dedicated error when `--window-id`/`HYDROSPACE_WINDOW_ID` points to a hidden
   scratchpad window (it has no workspace, so no command can operate on it).
 - `on-window-detected` allows `run = 'move-node-to-scratchpad'` (no restriction needed).
 - `focus parent` (feature/focus-parent): `move-node-to-scratchpad` fails when a container is selected (i3 can move
@@ -73,7 +73,7 @@ for fresh windows, so that the next layout doesn't move them back to the pre-hid
 - Lock screen (`closedWindowsCache`): `FrozenWorld.scratchpadWindows` stores id/state/hidden; restoration re-binds hidden
   windows into the scratchpad and restores `scratchpadState` of shown ones. `FrozenWorld.stickyOverrides` restores
   explicit `sticky` flags.
-- AeroSpace quit: `AppServerTerminationHandler` already restores all `MacWindow.allWindowsMap` windows (incl. hidden ones).
+- HydroSpace quit: `AppServerTerminationHandler` already restores all `MacWindow.allWindowsMap` windows (incl. hidden ones).
 - HydroSpace restart: persist-layout saves the hidden scratchpad windows (in show order) and the `scratchpadState` of
   shown ones, and restores them. See `dev-docs/hydrospace-persist-layout.md`.
 - In unit tests `Window.get(byId:)` also looks into the scratchpad container.

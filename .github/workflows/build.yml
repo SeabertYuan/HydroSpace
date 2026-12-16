@@ -13,7 +13,7 @@ on:
   workflow_dispatch: # Allows running this workflow manually from the Actions tab or via 'gh workflow run'
 
 env:
-  AEROSPACE_VERBOSE_BUILD: 1
+  HYDROSPACE_VERBOSE_BUILD: 1
   # Consistent compilation everywhere -> faster compilation
   SWIFTPM_WARNINGS_AS_ERRORS: 1
 
@@ -64,9 +64,8 @@ jobs:
       - run: swiftly run swift --version
       - name: './build-release.sh'
         run: |
-          # "-" means "Sign to run locally". There is no aerospace-codesign-certificate on GH Actions
+          # "-" means "Sign to run locally". There is no hydrospace-codesign-certificate on GH Actions
           ./build-release.sh --codesign-identity -
-          brew trust nikitabobko/tap
           ./install-from-sources.sh --dont-rebuild
       - run: cat ./.release/build-cli.log
         if: ${{ always() }}

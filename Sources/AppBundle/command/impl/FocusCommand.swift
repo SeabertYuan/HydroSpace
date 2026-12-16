@@ -104,7 +104,7 @@ struct FocusCommand: Command {
             }
             newSelection = window.childContainerForFocusChild(of: current)
     }
-    // The target might come from AEROSPACE_WINDOW_ID env. No-op if the window is already focused
+    // The target might come from HYDROSPACE_WINDOW_ID env. No-op if the window is already focused
     guard window.focusWindow() else { return .fail }
     return .from(bool: setSelectedContainer(newSelection))
 }
@@ -112,7 +112,7 @@ struct FocusCommand: Command {
 extension TreeNode {
     /// The container that `focus parent` selects: the closest alive ancestor container, skipping
     /// transparent (`mustBeFlattened`) containers. nil for direct children of the root container (like in i3, you
-    /// can't go above the workspace level; in AeroSpace, the root container is the workspace level)
+    /// can't go above the workspace level; in HydroSpace, the root container is the workspace level)
     @MainActor fileprivate var parentContainerForFocusParent: TilingContainer? {
         var node: TreeNode = self
         while let parent = node.parent as? TilingContainer, !parent.isRootContainer {

@@ -4,7 +4,7 @@ source ./script/setup.sh
 
 build_info_file='' # mandatory
 build_version="0.0.0-SNAPSHOT"
-codesign_identity="aerospace-codesign-certificate"
+codesign_identity="hydrospace-codesign-certificate"
 while test $# -gt 0; do
     case $1 in
         --build-info-file) build_info_file="$2"; shift 2;;
@@ -22,14 +22,14 @@ cd ./xcode
     xcode_configuration="Release"
     /usr/bin/xcrun xcodebuild -version
     /usr/bin/xcrun xcodebuild clean build \
-        -scheme AeroSpace \
+        -scheme HydroSpace \
         -destination "generic/platform=macOS" \
         -configuration "$xcode_configuration" \
         -derivedDataPath .xcode-build \
         MARKETING_VERSION="$build_version" \
-        AEROSPACE_CODE_SIGN_IDENTITY="$codesign_identity" \
-        AEROSPACE_BUILD_INFO_LDFLAGS="-sectcreate __TEXT __aero_build $build_info_file" \
+        HYDROSPACE_CODE_SIGN_IDENTITY="$codesign_identity" \
+        HYDROSPACE_BUILD_INFO_LDFLAGS="-sectcreate __TEXT __hydro_build $build_info_file" \
         MACOSX_DEPLOYMENT_TARGET="${MACOS_MIN_DEPLOYMENT_TARGET}.0"
 cd -
 
-cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/AeroSpace.app" .release
+cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/HydroSpace.app" .release

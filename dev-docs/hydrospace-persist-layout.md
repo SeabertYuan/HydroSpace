@@ -32,7 +32,7 @@ Out of scope (future work):
 - Restoring after a reboot, a logout or an app relaunch. Window ids and pids are different then, so the windows would
   have to be matched by app + title, like i3's "swallows" (`append_layout`). That's fuzzy by nature, so it's a separate
   feature.
-- Restoring without restarting (`aerospace restore-layout <file>`, like i3 `append_layout`).
+- Restoring without restarting (`hydrospace restore-layout <file>`, like i3 `append_layout`).
 - Persisting the `focus parent` selection and the binding mode. i3 resets the mode on restart too.
 
 ## Findings
@@ -41,7 +41,7 @@ Out of scope (future work):
    which can't be caught), and only in debug builds. `hydrospace-restart` does `pkill -TERM`, so today the process dies
    right away. Windows on invisible workspaces and hidden scratchpad windows **stay hidden in the screen corner**, and
    the next startup lays them out from there. The only graceful paths are menu *Quit* (it calls
-   `terminationHandler?.beforeTermination()` explicitly), Ctrl-C of a debug build and `die()`. There's no `aerospace`
+   `terminationHandler?.beforeTermination()` explicitly), Ctrl-C of a debug build and `die()`. There's no `hydrospace`
    CLI command that quits the server. A macOS logout quits through an Apple Event → `NSApplication.terminate`, which
    doesn't run the handler either, but that doesn't matter here: after a logout the apps are gone anyway.
 2. `AppServerTerminationHandler.beforeTermination` moves **every** window (tiling, floating, hidden) to the center of
@@ -61,13 +61,13 @@ Out of scope (future work):
 4. Startup (`initAppBundle`):
    1. Focus the smallest workspace of every monitor.
    2. Run a heavy refresh session with `.startup`. It registers all windows of all running apps in one pass:
-      `MacWindow.getOrRegister` → `on-window-detected`, with `during-aerospace-startup = true` matching.
+      `MacWindow.getOrRegister` → `on-window-detected`, with `during-hydrospace-startup = true` matching.
    3. Run a light session: `smartLayoutAtStartup()` (overwrites the root layout of the focused workspace!), then
       `after-startup-command`, then layout. Hiding the windows of invisible workspaces happens only here.
 
    `refreshModel_nonCancellable` garbage-collects empty invisible workspaces **before** windows are registered, so
    restored monitor bindings of workspaces must be applied after the windows are registered.
-5. Debug and release builds have different app ids (`bobko.aerospace.debug` / `bobko.aerospace`). A debug build switches
+5. Debug and release builds have different app ids (`io.github.seabertyuan.hydrospace.debug` / `io.github.seabertyuan.hydrospace`). A debug build switches
    the release server off but doesn't stop it. Both can run at the same time.
 
 ## Design
@@ -112,7 +112,7 @@ Out of scope (future work):
     "focusedWorkspace": "1",
     "prevFocusedWorkspace": "3",       // workspace-back-and-forth
     "focusedWindow": 7,
-    "macosMinimized": [ … ],           // global container in AeroSpace
+    "macosMinimized": [ … ],           // global container in HydroSpace
     "scratchpad": [ { "id": 3, "weight": 1, "scratchpad": "changed", "floatingGeometry": { … } } ] // hidden, in show order
   }
 }
@@ -126,7 +126,7 @@ Every window entry has the same optional fields:
   `hideInCorner` remembers it. The size is in points.
 - `scratchpad`: `fresh` or `changed` (`Window.scratchpadState`). Shown scratchpad windows are in `floating` with this field.
 - `sticky`: `Window.stickyOverride`. Only explicit flags are stored; the scratchpad default stays computed.
-- `fullscreen`, `noOuterGapsInFullscreen`: the AeroSpace `fullscreen` command
+- `fullscreen`, `noOuterGapsInFullscreen`: the HydroSpace `fullscreen` command
 - `macosPrevParent`
 
 Popup windows aren't stored. They are re-detected.
@@ -156,7 +156,7 @@ so there's no parallel DTO tree to keep in sync.
 - **SIGTERM, SIGINT and SIGHUP become graceful in all builds.** They're handled by a `DispatchSourceSignal` on the main
   queue, which is async-signal-safe, unlike the current `signal()` closure, which runs `check(isMainThread)` inside a
   signal handler. They run the same handler as *Quit*: save, un-hide all windows, exit. This also fixes finding 1:
-  `pkill AeroSpace` no longer leaves windows stuck in the corner.
+  `pkill HydroSpace` no longer leaves windows stuck in the corner.
 - **Periodic (crash safety), debounced:**
   - The trigger is the end of every successful light/heavy refresh session (`schedulePersistLayout()`).
   - 1 s after the last trigger, build the `FrozenWorld` on the main actor. It's an O(windows) in-memory walk with no AX
@@ -187,7 +187,7 @@ one saved window is alive:
      floating, scratchpad, or a macOS container with `layoutReason = .macos(prevParentKind)`.
    - Its flags are set: `scratchpadState`, `stickyOverride`, `lastFloatingSize`, `isFullscreen`, and the remembered
      pre-hide position, so the regular hide/unhide machinery brings the window back to its saved geometry.
-   - Windows that aren't in the file go through normal detection: callbacks, `during-aerospace-startup = true`, etc.
+   - Windows that aren't in the file go through normal detection: callbacks, `during-hydrospace-startup = true`, etc.
 3. **After the startup refresh has registered all windows**, in one pass:
    1. Bind every saved workspace to its matched monitor. Workspaces of monitors that are gone stay on the main monitor,
       as with hotplug while running. `workspace-to-monitor-force-assignment` from the config still wins, because
@@ -213,7 +213,7 @@ one saved window is alive:
 Restored windows **don't run `on-window-detected` callbacks and don't broadcast `window-detected`**. That's the same as
 `closedWindowsCache`. The saved state already contains what the callbacks did (moved, floated, scratchpad), and maybe
 what the user changed after that, so running them again would undo the user's changes. Windows that aren't restored
-run the callbacks as on any startup. `during-aerospace-startup = true` only matches them. `after-startup-command` still
+run the callbacks as on any startup. `during-hydrospace-startup = true` only matches them. `after-startup-command` still
 runs after the restore (like i3 `exec_always` on restart). This will be documented in the guide.
 
 ### Hiding and flicker
@@ -249,7 +249,7 @@ persist-layout = true
 
 - It's a top-level bool, default `true`, and in `default-config.toml`.
 - It's documented in `docs/guide.adoc` (a new "Restarting HydroSpace" section) and exposed via
-  `aerospace config --get persist-layout`.
+  `hydrospace config --get persist-layout`.
 - `false`: no save, no restore. An existing file is left alone. Stale files are harmless thanks to the boot time + pid
   checks.
 - `reload-config` takes effect immediately for saving.
@@ -319,7 +319,7 @@ Where the implementation differs from the design above, or makes it more precise
 
 1. **Config shape:** a top-level `persist-layout = true` (recommended), or a section `[persist-layout] enabled = true`
    that leaves room for future options (e.g. a swallow-like restore after reboot)?
-2. **SIGTERM/SIGINT/SIGHUP graceful in all builds** (recommended), which also changes `pkill AeroSpace` to un-hide
+2. **SIGTERM/SIGINT/SIGHUP graceful in all builds** (recommended), which also changes `pkill HydroSpace` to un-hide
    windows. Or only in debug builds, as upstream does for SIGINT?
 3. **Flicker vs. safety:** keep un-hiding all windows on quit (recommended), accepting the short flash of hidden
    windows during a restart? The alternative is a special "restart" signal that saves and exits without un-hiding,
