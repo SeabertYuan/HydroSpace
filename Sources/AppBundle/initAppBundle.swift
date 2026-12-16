@@ -4,14 +4,15 @@ import Foundation
 
 @MainActor public func initAppBundle() {
     Task.startUnstructured {
+        unsafe _isCli = false
+        unsafe _isUnitTest = false
+        initServerArgs() // --help/--version must work even when another instance is running
+        acquireServerInstanceLockOrExit()
         initTerminationHandler()
         // HydroSpace: quit gracefully on Ctrl-C, `kill`/`pkill` (hydrospace-restart) and a closed terminal in all builds
         for signal in [SIGINT, SIGTERM, SIGHUP] {
             interceptTermination(signal)
         }
-        unsafe _isCli = false
-        unsafe _isUnitTest = false
-        initServerArgs()
         await waitForAccessibilityPermission_nonCancellable()
         // todo: set the global timeout once we get rid of closedWindowsCache
         // AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
