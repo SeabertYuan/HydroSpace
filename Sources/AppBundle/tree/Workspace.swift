@@ -6,6 +6,8 @@ import Common
 final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     let name: String
     nonisolated private let nameLogicalSegments: StringLogicalSegments
+    /// Workspace-local return target for scratchpad-show. Weak and revalidated when hiding; never follows a sticky window.
+    weak var focusBeforeScratchpad: Window? = nil
 
     @MainActor private init(_ name: String) {
         self.name = name
