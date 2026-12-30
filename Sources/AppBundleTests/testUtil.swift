@@ -64,7 +64,7 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
-    for child in scratchpadWindowsContainer.children {
+    for child in scratchpadWindowsContainer.children + macosPopupWindowsContainer.children {
         child.unbindFromParent()
     }
     check(Workspace.get(byName: "setUpWorkspacesForTests").focusWorkspace())

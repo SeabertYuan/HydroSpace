@@ -118,4 +118,65 @@ struct NativeFullscreenRestoreTest {
         try await setFullscreen(w1, false)
         assertTrue(w1.isFloating)
     }
+
+    /// macOS doesn't report windows of the desktop while the fullscreen Space is active
+    private func setFullscreenOnSeparateSpace(_ window: TestWindow, _ value: Bool) async throws {
+        workspace.normalizeContainers()
+        if value {
+            try await setFullscreen(window, true)
+            for sibling in root.allLeafWindowsRecursive { sibling.lifeStatus = .invisible }
+            workspace.normalizeContainers()
+            try await workspace.layoutWorkspace()
+        } else {
+            window.isMacosFullscreenForTest = false
+            try await normalizeLayoutReason()
+            try await workspace.layoutWorkspace() // The desktop isn't active yet
+            for sibling in root.allLeafWindowsRecursive { sibling.lifeStatus = .alive }
+            workspace.normalizeContainers()
+            try await workspace.layoutWorkspace()
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func testInvisibleSiblings(flatten: Bool) async throws {
+        config.enableNormalizationFlattenContainers = flatten
+        config.enableNormalizationOppositeOrientationForNestedContainers = flatten
+        let w1 = TestWindow.new(id: 1, parent: root)
+        let v = TilingContainer.newVTiles(parent: root, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        let w2 = TestWindow.new(id: 2, parent: v)
+        let w3 = TestWindow.new(id: 3, parent: v)
+        let w4 = TestWindow.new(id: 4, parent: v)
+        let accordion = TilingContainer(parent: root, adaptiveWeight: 1, .v, .accordion, index: INDEX_BIND_LAST)
+        let w5 = TestWindow.new(id: 5, parent: accordion)
+        let w6 = TestWindow.new(id: 6, parent: accordion)
+        workspace.normalizeContainers()
+        try await workspace.layoutWorkspace()
+        let before = root.layoutDescription
+        let hWeights = root.children.map { $0.getWeight(.h) }
+        let vWeights = [w2, w3, w4].map { $0.getWeight(.v) }
+
+        for window in [w1, w2, w3, w4, w5, w6] {
+            try await setFullscreenOnSeparateSpace(window, true)
+            assertTrue(window.parent === workspace.macOsNativeFullscreenWindowsContainer)
+            try await setFullscreenOnSeparateSpace(window, false)
+            assertEquals(root.layoutDescription, before)
+            assertEquals(root.children.map { $0.getWeight(.h).rounded() }, hWeights.map { $0.rounded() })
+            assertEquals([w2, w3, w4].map { $0.getWeight(.v).rounded() }, vWeights.map { $0.rounded() })
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func testLonelyWindowInNestedContainer(hasNeighbor: Bool) async throws {
+        config.enableNormalizationFlattenContainers = false
+        config.enableNormalizationOppositeOrientationForNestedContainers = false
+        if hasNeighbor { TestWindow.new(id: 1, parent: root) }
+        let accordion = TilingContainer(parent: root, adaptiveWeight: 1, .v, .accordion, index: INDEX_BIND_LAST)
+        let w2 = TestWindow.new(id: 2, parent: accordion)
+        let before = root.layoutDescription
+
+        try await setFullscreenOnSeparateSpace(w2, true)
+        try await setFullscreenOnSeparateSpace(w2, false)
+
+        assertEquals(root.layoutDescription, before)
+    }
 }

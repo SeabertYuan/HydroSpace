@@ -55,8 +55,43 @@ extension Window {
     @MainActor
     func restoreTilingPosition(_ position: TilingPosition, on workspace: Workspace) -> Bool {
         let root = workspace.rootTilingContainer
+        let restoredLevel: Int
+        if root.children.isEmpty {
+            bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+            restoredLevel = position.levels.count - 1
+        } else if let level = restoreNextToFormerNeighbors(position, on: workspace) {
+            restoredLevel = level
+        } else {
+            return false
+        }
+        if !config.enableNormalizationFlattenContainers {
+            // The window was alone in its container, and the container is gone
+            for level in position.levels[..<restoredLevel].reversed() {
+                wrapInContainer(level.orientation, level.layout)
+            }
+        }
+        return true
+    }
+
+    @MainActor
+    private func wrapInContainer(_ orientation: Orientation, _ layout: Layout) {
+        let binding = unbindFromParent()
+        let container = TilingContainer(
+            parent: binding.parent,
+            adaptiveWeight: binding.adaptiveWeight,
+            orientation,
+            layout,
+            index: binding.index,
+        )
+        bind(to: container, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+    }
+
+    /// - Returns: the index of the level that the window is restored on
+    @MainActor
+    private func restoreNextToFormerNeighbors(_ position: TilingPosition, on workspace: Workspace) -> Int? {
+        let root = workspace.rootTilingContainer
         let live = root.allLeafWindowsRecursive.filter { $0 != self }
-        for level in position.levels {
+        for (levelIndex, level) in position.levels.enumerated() {
             let siblings: [(index: Int, windows: [Window])] = level.children.enumerated().compactMap { index, child in
                 if index == level.ownIndex { return nil }
                 let windows = live.filter { child.windowIds.contains($0.windowId) }
@@ -66,12 +101,12 @@ extension Window {
             guard let neighbor = siblings.last(where: { $0.index < level.ownIndex }) ?? siblings.first else { continue }
             let isAfter = neighbor.index < level.ownIndex
 
-            func insert(into parent: TilingContainer) -> Bool {
-                guard parent.lifeStatus == .alive else { return false }
+            func insert(into parent: TilingContainer) -> Int? {
                 let indices = parent.children.indices.filter { i in
                     neighbor.windows.contains { $0.parentsWithSelf.contains(parent.children[i]) }
                 }
-                guard let index = isAfter ? indices.last.map({ $0 + 1 }) : indices.first else { return false }
+                guard let index = isAfter ? indices.last.map({ $0 + 1 }) : indices.first else { return nil }
+                parent.reviveWithParents()
                 let isSameSetOfChildren = siblings.count == level.children.count - 1 && parent.children.count == siblings.count
                 let canRestoreWeights = isSameSetOfChildren && parent.orientation == level.orientation &&
                     parent.layout == .tiles && level.layout == .tiles
@@ -82,18 +117,18 @@ extension Window {
                         child.setWeight(level.orientation, level.children[sibling.index].weight)
                     }
                 }
-                return true
+                return levelIndex
             }
 
-            func insertNextToNeighborWindow() -> Bool {
+            func insertNextToNeighborWindow() -> Int? {
                 guard let window = isAfter ? neighbor.windows.last : neighbor.windows.first,
-                      let parent = window.parent as? TilingContainer else { return false }
+                      let parent = window.parent as? TilingContainer else { return nil }
                 return insert(into: parent)
             }
 
             let ancestor = closestCommonAncestor(siblings.flatMap(\.windows))
             if siblings.count > 1 {
-                return (ancestor as? TilingContainer).map(insert) ?? false
+                return (ancestor as? TilingContainer).flatMap(insert)
             }
 
             // Only one sibling is left, so its container might have been flattened
@@ -106,7 +141,6 @@ extension Window {
                     return insertNextToNeighborWindow()
                 }
                 // The root container absorbed the sibling
-                guard root.lifeStatus == .alive else { return false }
                 let mru = Array(root._mruChildren)
                 let children = root.children
                 let absorbed = TilingContainer(
@@ -124,9 +158,9 @@ extension Window {
                 root.changeOrientation(level.orientation)
                 root.layout = level.layout
                 bind(to: root, adaptiveWeight: level.ownWeight, index: isAfter ? INDEX_BIND_LAST : 0)
-                return true
+                return levelIndex
             }
-            guard let parent = ancestor.parent as? TilingContainer, parent.lifeStatus == .alive else { return false }
+            guard let parent = ancestor.parent as? TilingContainer else { return nil }
             if parent === (level.isRoot ? root : level.container) {
                 let isSameKind = parent.orientation == level.orientation && parent.layout == level.layout
                 if !level.isRoot || isSameKind { return insert(into: parent) }
@@ -137,6 +171,7 @@ extension Window {
                 }
             }
             // The container was flattened. Re-create it in place of the sibling
+            parent.reviveWithParents()
             let binding = ancestor.unbindFromParent()
             let container = TilingContainer(
                 parent: parent,
@@ -147,9 +182,21 @@ extension Window {
             )
             ancestor.bind(to: container, adaptiveWeight: level.children[neighbor.index].weight, index: 0)
             bind(to: container, adaptiveWeight: level.ownWeight, index: isAfter ? 1 : 0)
-            return true
+            return levelIndex
         }
-        return false
+        return nil
+    }
+}
+
+extension TilingContainer {
+    /// Containers of the desktop are tombstones while the fullscreen Space is active, and the status is only updated by the
+    /// next normalization. The returning window makes them inhabited again
+    @MainActor fileprivate func reviveWithParents() {
+        lifeStatus = .alive
+        for parent in parents {
+            guard let parent = parent as? TilingContainer else { return }
+            if parent.lifeStatus == .deadOrInvisible { parent.lifeStatus = .alive }
+        }
     }
 }
 

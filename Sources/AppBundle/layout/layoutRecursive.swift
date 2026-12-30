@@ -41,7 +41,11 @@ extension TreeNode {
             case .window(let window):
                 if window.windowId != currentlyManipulatedWithMouseWindowId {
                     lastAppliedLayoutVirtualRect = virtual
-                    if window.isFullscreen && window == context.workspace.rootTilingContainer.mostRecentWindowRecursive {
+                    if window.isNonNativeFullscreen {
+                        lastAppliedLayoutPhysicalRect = nil
+                        let rect = context.workspace.workspaceMonitorInfo.rect
+                        window.setAxFrame(rect.topLeftCorner, rect.size)
+                    } else if window.isFullscreen && window == context.workspace.rootTilingContainer.mostRecentWindowRecursive {
                         lastAppliedLayoutPhysicalRect = nil
                         window.layoutFullscreen(context)
                     } else {
@@ -132,9 +136,13 @@ extension TilingContainer {
         guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
             .div(inhabitedChildren.count) else { return }
 
+        // HydroSpace: tombstones may come back (e.g. all windows of the desktop are invisible while another macOS Space is
+        // active). Don't let the remaining children permanently take over their share
+        let hasTombstones = inhabitedChildren.count != children.count
         let lastIndex = inhabitedChildren.indices.last
         for (i, child) in inhabitedChildren.enumerated() {
-            child.setWeight(orientation, child.getWeight(orientation) + delta)
+            let weight = child.getWeight(orientation) + delta
+            if !hasTombstones { child.setWeight(orientation, weight) }
             let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
             // Gaps. Consider 4 cases:
             // 1. Multiple children. Layout first child
@@ -144,18 +152,18 @@ extension TilingContainer {
             let gap = rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0)
             try await child.layoutRecursive(
                 i == 0 ? point : point.addingOffset(orientation, rawGap / 2),
-                width: orientation == .h ? child.hWeight - gap : width,
-                height: orientation == .v ? child.vWeight - gap : height,
+                width: orientation == .h ? weight - gap : width,
+                height: orientation == .v ? weight - gap : height,
                 virtual: Rect(
                     topLeftX: virtualPoint.x,
                     topLeftY: virtualPoint.y,
-                    width: orientation == .h ? child.hWeight : width,
-                    height: orientation == .v ? child.vWeight : height,
+                    width: orientation == .h ? weight : width,
+                    height: orientation == .v ? weight : height,
                 ),
                 context,
             )
-            virtualPoint = orientation == .h ? virtualPoint.addingXOffset(child.hWeight) : virtualPoint.addingYOffset(child.vWeight)
-            point = orientation == .h ? point.addingXOffset(child.hWeight) : point.addingYOffset(child.vWeight)
+            virtualPoint = virtualPoint.addingOffset(orientation, weight)
+            point = point.addingOffset(orientation, weight)
         }
     }
 

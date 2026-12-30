@@ -11,6 +11,9 @@ open class Window: TreeNode, Hashable {
     /// HydroSpace: where to return the window once it exits macOS native fullscreen
     var placementBeforeNativeFullscreen: PlacementBeforeNativeFullscreen? = nil
     var lifeStatus: WindowLifeStatus = .alive
+    /// HydroSpace: the app itself made the window cover the monitor without a separate macOS Space.
+    /// The window keeps its place in the tree. See ``NonNativeFullscreenTracker``
+    var isNonNativeFullscreen: Bool = false
     var scratchpadState: ScratchpadState? = nil // nil if the window isn't a scratchpad window
     /// The flag set by the `sticky` command. nil means "use the default". See ``isSticky``
     var stickyOverride: Bool? = nil

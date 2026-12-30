@@ -275,6 +275,11 @@ enum Ax {
         key: kAXWindowsAttribute,
         getter: { ($0 as? NSArray)?.compactMap(windowOrNil).map { ($0.windowId, $0.ax.cast) } ?? [] },
     )
+    /// HydroSpace: number of AXWindows elements, including the ones without window id
+    static let windowsElementsCountAttr = ReadableAttrImpl<Int>(
+        key: kAXWindowsAttribute,
+        getter: { ($0 as? NSArray)?.count },
+    )
     static let focusedWindowAttr = ReadableAttrImpl<WindowIdAndAxUiElementMock>(
         key: kAXFocusedWindowAttribute,
         getter: windowOrNil,
