@@ -20,6 +20,7 @@ final class MacApp: AbstractApp {
     // the windows re-detected after unlock by their OpaqueWindowId
     // todo: start prunning after we get rid of closedWindowsCache
     private var windowIdMapping = BiDictionary<OpaqueWindowId, UInt32>()
+    private var nonNativeFullscreenTracker = NonNativeFullscreenTracker()
     @MainActor private static var focusJob: RunLoopJob? = nil
 
     /*conforms*/ var name: String? { nsApp.localizedName }
@@ -138,6 +139,10 @@ final class MacApp: AbstractApp {
                 .windowId
         }
         guard let nativeWindowId else { return nil }
+        // HydroSpace: find out if it's a re-created window before it's registered as a new one
+        if appId?.isFirefox == true && opaqueWindowId(of: nativeWindowId) == nil {
+            _ = try await refreshAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        }
         return try await MacWindow.getOrRegister(windowId: getOrRegisterOpaqueWindowId(nativeWindowId), macApp: self)
     }
 
@@ -342,8 +347,10 @@ final class MacApp: AbstractApp {
             return [:]
         }
         guard let thread else { return [:] }
-        var (aliveOrInvisible, fingerprints) = try await thread
-            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint]) in
+        let isFirefox = appId?.isFirefox == true
+        let monitorSizes = isFirefox ? globalUnsortedMonitorInfos.map(\.rect.size) : []
+        var (aliveOrInvisible, fingerprints, fullscreenSnapshot) = try await thread
+            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint], NonNativeFullscreenSnapshot?) in
                 var aliveOrInvisible: [UInt32: AxWindow] = windows.threadGuarded.filter { !bgTabsScheduledForPrune.contains($0.key) }
                 var aliveWindowIds: Set<UInt32> = []
                 // Second line of defence against lock screen. See the first line of defence: closedWindowsCache
@@ -362,14 +369,24 @@ final class MacApp: AbstractApp {
                 }
 
                 windows.threadGuarded = aliveOrInvisible
+                let fullscreenSnapshot = isFirefox
+                    ? NonNativeFullscreenSnapshot(
+                        shapes: aliveOrInvisible.mapValues { nonNativeFullscreenShape($0.ax, monitorSizes) },
+                        // The element of the window that is being destroyed is still in the list, but it doesn't have id
+                        mayBeIncomplete: aliveWindowIds.contains { aliveOrInvisible[$0] == nil } ||
+                            axApp.threadGuarded.getIndividual(Ax.windowsElementsCountAttr) != aliveWindowIds.count,
+                    )
+                    : nil
                 return (
                     aliveOrInvisible.keys.associate(with: { it in aliveWindowIds.contains(it) ? .alive : .invisible }),
                     aliveOrInvisible.mapValues(\.fingerprint),
+                    fullscreenSnapshot,
                 )
             }
         bgTabsScheduledForPrune = []
         windowsCount = aliveOrInvisible.count
 
+        if let fullscreenSnapshot { trackNonNativeFullscreen(fullscreenSnapshot, &aliveOrInvisible) }
         nonidempotentNativeTabSwapHeuristic(&aliveOrInvisible, fingerprints)
 
         var aliveOrInvisibleMap: [OpaqueWindowId: WindowLifeStatus] = [:]
@@ -382,6 +399,33 @@ final class MacApp: AbstractApp {
             }
         }
         return aliveOrInvisibleMap
+    }
+
+    func isNonNativeFullscreen(_ windowId: OpaqueWindowId) -> Bool {
+        nativeWindowId(of: windowId).map(nonNativeFullscreenTracker.isFullscreen) == true
+    }
+
+    @MainActor private func trackNonNativeFullscreen(
+        _ snapshot: NonNativeFullscreenSnapshot,
+        _ aliveOrInvisible: inout [UInt32: WindowLifeStatus],
+    ) {
+        let update = nonNativeFullscreenTracker.update(snapshot.shapes, mayBeIncomplete: snapshot.mayBeIncomplete, now: .now)
+        if let (old, new) = update.replacement.map({ ($0.old, $0.new) }), let windowId = opaqueWindowId(of: old) {
+            let window = MacWindow.allWindowsMap[windowId]
+            // The window that was detected when it was already fullscreen is floating. Re-detect it once it exits fullscreen
+            if nonNativeFullscreenTracker.isFullscreen(new) || window?.isNonNativeFullscreen == true {
+                windowIdMapping.put(windowId, new)
+                aliveOrInvisible[old] = nil
+                bgTabsScheduledForPrune.insert(old)
+                window?.isNonNativeFullscreen = nonNativeFullscreenTracker.isFullscreen(new)
+            }
+        }
+        if update.held.isEmpty { return }
+        for id in update.held { aliveOrInvisible[id] = .invisible }
+        Task.startUnstructured { @MainActor in
+            try await Task.sleep(for: .milliseconds(50))
+            scheduleCancellableCompleteRefreshSession(.ax("nonNativeFullscreen"))
+        }
     }
 
     private var bgTabsScheduledForPrune: Set<UInt32> = []
@@ -437,6 +481,22 @@ final class MacApp: AbstractApp {
             try? body(window.ax, job)
         } ?? .cancelled
     }
+}
+
+private struct NonNativeFullscreenSnapshot: Sendable {
+    let shapes: [UInt32: NonNativeFullscreenTracker.Shape?]
+    let mayBeIncomplete: Bool
+}
+
+private func nonNativeFullscreenShape(_ window: AXUIElement, _ monitorSizes: [CGSize]) -> NonNativeFullscreenTracker.Shape? {
+    let (subrole, closeButton, size) = window.getMultiple(Ax.subroleAttr, Ax.closeButtonAttr, Ax.sizeAttr)
+    guard let subrole, let size else { return nil }
+    return NonNativeFullscreenTracker.Shape(
+        hasStandardSubrole: subrole == kAXStandardWindowSubrole,
+        hasCloseButton: closeButton != nil,
+        size: size,
+        monitorSizes: monitorSizes,
+    )
 }
 
 // periphery:ignore - Equatable

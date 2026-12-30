@@ -133,7 +133,11 @@ private func refresh() async throws {
     }
     for (app, windows) in mapping {
         for (windowId, lifeStatus) in windows {
-            try await MacWindow.getOrRegister(windowId: windowId, macApp: app).lifeStatus = lifeStatus
+            let window = try await MacWindow.getOrRegister(windowId: windowId, macApp: app)
+            window.lifeStatus = lifeStatus
+            // The window that is already fullscreen when it's detected is floating. Let it be
+            window.isNonNativeFullscreen = app.isNonNativeFullscreen(windowId) &&
+                (window.isNonNativeFullscreen || window.parent is TilingContainer)
         }
     }
 

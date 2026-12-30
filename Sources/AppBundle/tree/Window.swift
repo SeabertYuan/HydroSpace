@@ -8,7 +8,12 @@ open class Window: TreeNode, Hashable {
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
+    /// HydroSpace: where to return the window once it exits macOS native fullscreen
+    var placementBeforeNativeFullscreen: PlacementBeforeNativeFullscreen? = nil
     var lifeStatus: WindowLifeStatus = .alive
+    /// HydroSpace: the app itself made the window cover the monitor without a separate macOS Space.
+    /// The window keeps its place in the tree. See ``NonNativeFullscreenTracker``
+    var isNonNativeFullscreen: Bool = false
     var scratchpadState: ScratchpadState? = nil // nil if the window isn't a scratchpad window
     /// The flag set by the `sticky` command. nil means "use the default". See ``isSticky``
     var stickyOverride: Bool? = nil
@@ -61,6 +66,12 @@ enum MacosWindowNativeState: Sendable {
     case normal
     case nativeMinimized
     case nativeFullscreen
+}
+
+struct PlacementBeforeNativeFullscreen {
+    let parentKind: WindowParentCases.Kind
+    /// nil if the window wasn't tiled
+    let tilingPosition: TilingPosition?
 }
 
 enum LayoutReason: Equatable {

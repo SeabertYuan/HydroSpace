@@ -72,7 +72,8 @@ func buildDecorationsModel(
     for workspace in visibleWorkspaces {
         var ws = WorkspaceDecorations(monitorRect: workspace.workspaceMonitorInfo.rect)
         // Like in i3, nothing but the fullscreen window is visible
-        let isFullscreen = workspace.rootTilingContainer.mostRecentWindowRecursive?.isFullscreen == true
+        let mostRecentWindow = workspace.rootTilingContainer.mostRecentWindowRecursive
+        let isFullscreen = mostRecentWindow?.isFullscreen == true || mostRecentWindow?.isNonNativeFullscreen == true
         if !isFullscreen {
             builder.visit(workspace.rootTilingContainer, &ws)
         }

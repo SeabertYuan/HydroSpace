@@ -33,8 +33,8 @@ import Common
                 guard let parent = window.windowParentCases else { continue }
                 switch true {
                     case isMacosFullscreen:
-                        window.layoutReason = .macos(prevParentKind: parent.kind)
-                        window.bind(to: workspace.macOsNativeFullscreenWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+                        window.bindAsMacosNativeFullscreenWindow(to: workspace)
+                        window.layoutReason = .macos(prevParentKind: window.placementBeforeNativeFullscreen?.parentKind ?? parent.kind)
                     case isMacosMinimized:
                         window.layoutReason = .macos(prevParentKind: parent.kind)
                         window.bind(to: macosMinimizedWindowsContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
@@ -51,6 +51,19 @@ import Common
     }
 }
 
+extension Window {
+    @MainActor func bindAsMacosNativeFullscreenWindow(to workspace: Workspace) {
+        // macos-native-fullscreen command binds the window before macOS reports the new state.
+        // Don't override the placement that the command remembered
+        guard let parent = windowParentCases, parent.kind != .macosFullscreenWindowsContainer else { return }
+        placementBeforeNativeFullscreen = PlacementBeforeNativeFullscreen(
+            parentKind: parent.kind,
+            tilingPosition: TilingPosition(self),
+        )
+        bind(to: workspace.macOsNativeFullscreenWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+    }
+}
+
 @MainActor func exitMacOsNativeUnconventionalState(
     window: Window,
     prevParentKind: WindowParentCases.Kind,
@@ -58,10 +71,13 @@ import Common
     _ cm: CancellationMode,
 ) async throws {
     window.layoutReason = .standard
+    let tilingPosition = window.placementBeforeNativeFullscreen?.tilingPosition
+    window.placementBeforeNativeFullscreen = nil
     switch prevParentKind {
         case .floatingWindowsContainer:
             window.bindAsFloatingWindow(to: workspace)
         case .tilingContainer:
+            if let tilingPosition, window.restoreTilingPosition(tilingPosition, on: workspace) { return }
             try await window.relayoutWindow(on: workspace, cm, forceTile: true)
         case .macosPopupWindowsContainer: // Since the window was minimized/fullscreened it was mistakenly detected as popup. Relayout the window
             try await window.relayoutWindow(on: workspace, cm)
